@@ -18,7 +18,19 @@ export default function LoginPage() {
   const passwordInput = useRef(null);
   const requested = location.state?.from;
   // Only return to routes implemented by this application; never accept an external URL.
-  const destination = requested?.pathname === "/account" ? `${requested.pathname}${requested.search || ""}${requested.hash || ""}` : "/account";
+  const destination = ["/dashboard", "/account"].includes(requested?.pathname) ? `${requested.pathname}${requested.search || ""}${requested.hash || ""}` : "/dashboard";
+
+  function handleEmailChange(event) {
+    const value = event.target.value;
+    setEmail(value);
+    setErrors((current) => current.email === undefined ? current : { ...current, email: emailError(value) });
+  }
+
+  function handlePasswordChange(event) {
+    const value = event.target.value;
+    setPassword(value);
+    setErrors((current) => current.password === undefined ? current : { ...current, password: value ? "" : "Password is required." });
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -62,13 +74,13 @@ export default function LoginPage() {
         <form className="form" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
           <div className="form-field">
             <label htmlFor="login-email">Email address</label>
-            <input ref={emailInput} id="login-email" name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} placeholder="you@example.com" />
+            <input ref={emailInput} id="login-email" name="email" type="email" autoComplete="username" required value={email} onChange={handleEmailChange} disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} placeholder="you@example.com" />
             {errors.email && <span id="email-error" className="field-error">{errors.email}</span>}
           </div>
           <div className="form-field">
             <div className="field-heading"><label htmlFor="login-password">Password</label><Link to="/forgot-password">Forgot password?</Link></div>
             <div className="password-field">
-              <input ref={passwordInput} id="login-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} disabled={submitting} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} />
+              <input ref={passwordInput} id="login-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required value={password} onChange={handlePasswordChange} disabled={submitting} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} />
               <button type="button" className="password-toggle" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} aria-controls="login-password">{visible ? "Hide" : "Show"}</button>
             </div>
             {errors.password && <span id="password-error" className="field-error">{errors.password}</span>}

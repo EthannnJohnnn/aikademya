@@ -1,6 +1,7 @@
 package com.csit321g3.tres.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "users")
@@ -17,6 +18,16 @@ public class User {
 
     @Column(name = "email", nullable = false)
     private String email;
+
+    // Existing users remain unable to sign in until a password is provisioned.
+    @JsonIgnore
+    @Column(name = "password_hash")
+    private String passwordHash;
+
+    @JsonIgnore
+    public String getPasswordHash() { return passwordHash; }
+
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
     public User() {}
 
