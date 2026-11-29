@@ -10,4 +10,6 @@ public interface UserRoleRepository
         extends JpaRepository<UserRole, Integer> {
 
     boolean existsByUserAndRole(User user, Role role);
+
+    java.util.List<UserRole> findByUserUserId(Integer userId);
 }
