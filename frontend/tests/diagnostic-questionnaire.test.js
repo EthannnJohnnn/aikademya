@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createServer } from "vite";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+const originalFetch = globalThis.fetch;
+after(async () => { globalThis.fetch = originalFetch; await server.close(); });
+
+const { answeredCount, isComplete, progressPercent, responsePayload } = await server.ssrLoadModule("/src/features/diagnostic/lib/questionnaireState.js");
+const { getAssessments, getQuestions, createAttempt, submitResponses } = await server.ssrLoadModule("/src/features/diagnostic/api/diagnosticApi.js");
+
+test("questionnaire state tracks completion, progress, and response ordering", () => {
+  const questions = [{ questionId: 8 }, { questionId: 3 }];
+  const answers = { 8: 22 };
+  assert.equal(answeredCount(answers), 1);
+  assert.equal(progressPercent(questions, answers), 50);
+  assert.equal(isComplete(questions, answers), false);
+  assert.deepEqual(responsePayload(questions, { ...answers, 3: 9 }), [
+    { questionId: 8, choiceId: 22 }, { questionId: 3, choiceId: 9 },
+  ]);
+  assert.equal(isComplete(questions, { ...answers, 3: 9 }), true);
+  assert.equal(progressPercent([], {}), 0);
+});
+
+test("question card renders a labeled question and selectable choices", async () => {
+  const { default: QuestionCard } = await server.ssrLoadModule("/src/features/diagnostic/components/QuestionCard.jsx");
+  const html = renderToStaticMarkup(React.createElement(QuestionCard, {
+    question: { questionId: 12, prompt: "How will you respond?", choices: [
+      { choiceId: 31, label: "Offer support" }, { choiceId: 32, label: "Move on" },
+    ] },
+    selectedChoiceId: 31,
+    onChoiceSelect: () => {},
+  }));
+  for (const expected of ["How will you respond?", "Offer support", "Move on", 'type="radio"', 'checked=""']) {
+    assert.ok(html.includes(expected), `Missing ${expected}`);
+  }
+});
+
+test("diagnostic API calls use the agreed assessment and submission contracts", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url: new URL(url).pathname, ...options });
+    return new Response('{"ok":true}', { status: 200 });
+  };
+  await getAssessments();
+  await getQuestions(4);
+  await createAttempt({ userId: 7, assessmentId: 4 });
+  await submitResponses(15, [{ questionId: 12, choiceId: 31 }]);
+  assert.deepEqual(calls.map(({ url, method }) => [url, method]), [
+    ["/api/assessments", "GET"],
+    ["/api/assessments/4/questions", "GET"],
+    ["/api/assessment-attempts", "POST"],
+    ["/api/assessment-attempts/15/responses", "POST"],
+  ]);
+  assert.deepEqual(JSON.parse(calls[2].body), { userId: 7, assessmentId: 4 });
+  assert.deepEqual(JSON.parse(calls[3].body), { responses: [{ questionId: 12, choiceId: 31 }] });
+  assert.ok(calls.every((call) => call.credentials === "include"));
+});

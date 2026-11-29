@@ -5,10 +5,14 @@ import com.csit321g3.tres.entity.*;
 import com.csit321g3.tres.repository.QuestionRepository;
 import com.csit321g3.tres.repository.AssessmentRepository;
 import com.csit321g3.tres.repository.ResponseRepository;
+import com.csit321g3.tres.dto.QuestionnaireQuestionResponse;
+import com.csit321g3.tres.dto.QuestionChoiceResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.util.Locale;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class QuestionService {
@@ -23,6 +27,21 @@ public class QuestionService {
     }
 
     public List<Question> findAll() { return repository.findAll(); }
+
+    @Transactional(readOnly = true)
+    public List<QuestionnaireQuestionResponse> findForAssessment(Integer assessmentId) {
+        if (!assessmentRepository.existsById(assessmentId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment not found");
+        }
+        List<Question> questions = repository.findByAssessment_AssessmentIdOrderByQuestionIdAsc(assessmentId);
+        if (questions.stream().anyMatch(question -> question.getPrompt() == null || question.getChoices().size() < 2)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Assessment has questions without prompts or answer choices");
+        }
+        return questions.stream().map(question -> new QuestionnaireQuestionResponse(
+                question.getQuestionId(), assessmentId, question.getCompetencyId(), question.getPrompt(),
+                question.getChoices().stream().map(choice -> new QuestionChoiceResponse(
+                        choice.getChoiceId(), choice.getLabel(), choice.getPosition())).toList())).toList();
+    }
 
     public Question findById(Integer id) {
         return repository.findById(id).orElseThrow(() ->
@@ -50,9 +69,27 @@ public class QuestionService {
     }
 
     private void apply(Question entity, QuestionRequest request) {
+        if ((request.prompt() == null) != (request.choices() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Prompt and choices must be provided together");
+        }
         Assessment assessment = assessmentRepository.findById(request.assessmentId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment not found"));
         entity.setAssessment(assessment);
         entity.setCompetencyId(request.competencyId());
+        if (request.prompt() != null) {
+            String prompt = request.prompt().trim();
+            List<String> labels = request.choices().stream().map(label -> label.trim()).toList();
+            if (prompt.isEmpty() || labels.stream().anyMatch(label -> label.isEmpty())
+                    || labels.stream().map(label -> label.toLowerCase(Locale.ROOT)).distinct().count() != labels.size()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Prompt and choice labels must be non-empty and choices must be unique");
+            }
+            entity.setPrompt(prompt);
+            entity.setChoices(java.util.stream.IntStream.range(0, labels.size()).mapToObj(position -> {
+                QuestionChoice choice = new QuestionChoice();
+                choice.setLabel(labels.get(position));
+                choice.setPosition(position);
+                return choice;
+            }).toList());
+        }
     }
 }
