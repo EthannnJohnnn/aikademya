@@ -110,4 +110,58 @@ class DiagnosticBackendCrudTest {
                 .content("{\"attemptId\":999999,\"totalScore\":20}"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void questionnaireLoadsChoicesAndPersistsCompleteResponsesOnce() throws Exception {
+        int assessment = create("/api/assessments", "{\"title\":\"Diagnostic questionnaire\"}", "assessmentId");
+        int competency = create("/api/competencies", "{\"name\":\"Classroom practice\"}", "competencyId");
+        int firstQuestion = create("/api/questions", "{\"assessmentId\":" + assessment
+                + ",\"competencyId\":" + competency
+                + ",\"prompt\":\"How should a teacher check understanding?\",\"choices\":[\"Ask an open question\",\"Continue without checking\"]}", "questionId");
+        int firstChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[0].choices[0].choiceId")).intValue();
+        int secondQuestion = create("/api/questions", "{\"assessmentId\":" + assessment
+                + ",\"competencyId\":" + competency
+                + ",\"prompt\":\"What is a useful next step?\",\"choices\":[\"Review learner work\",\"Skip the feedback\"]}", "questionId");
+        int secondChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[1].choices[0].choiceId")).intValue();
+        int secondAlternativeChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[1].choices[1].choiceId")).intValue();
+        int user = create("/api/users", "{\"email\":\"questionnaire-test@example.com\"}", "userId");
+        int attempt = create("/api/assessment-attempts", "{\"userId\":" + user + ",\"assessmentId\":" + assessment + "}", "attemptId");
+
+        mvc.perform(get("/api/assessments/" + assessment + "/questions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].questionId").value(firstQuestion))
+                .andExpect(jsonPath("$[0].prompt").value("How should a teacher check understanding?"))
+                .andExpect(jsonPath("$[0].choices[0].choiceId").value(firstChoice))
+                .andExpect(jsonPath("$[1].questionId").value(secondQuestion));
+
+        mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + firstChoice + "}]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + secondChoice
+                        + "},{\"questionId\":" + secondQuestion + ",\"choiceId\":" + secondChoice + "}]}"))
+                .andExpect(status().isBadRequest());
+
+        String submitted = mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + firstChoice
+                        + "},{\"questionId\":" + secondQuestion + ",\"choiceId\":" + secondChoice + "}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].questionId").value(firstQuestion))
+                .andExpect(jsonPath("$[0].choiceId").value(firstChoice))
+                .andReturn().getResponse().getContentAsString();
+        int responseId = ((Number) JsonPath.read(submitted, "$[0].responseId")).intValue();
+        mvc.perform(get("/api/responses/" + responseId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.choice.choiceId").value(firstChoice));
+        mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + firstChoice
+                        + "},{\"questionId\":" + secondQuestion + ",\"choiceId\":" + secondChoice + "}]}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + firstChoice
+                        + "},{\"questionId\":" + secondQuestion + ",\"choiceId\":" + secondAlternativeChoice + "}]}"))
+                .andExpect(status().isConflict());
+    }
 }

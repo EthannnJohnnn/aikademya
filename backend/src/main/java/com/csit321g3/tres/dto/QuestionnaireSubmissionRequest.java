@@ -1,0 +1,9 @@
+package com.csit321g3.tres.dto;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import java.util.List;
+
+public record QuestionnaireSubmissionRequest(
+        @NotEmpty List<@Valid QuestionnaireAnswerRequest> responses) {
+}

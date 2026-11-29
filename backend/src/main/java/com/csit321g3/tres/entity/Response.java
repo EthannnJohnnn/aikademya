@@ -18,6 +18,10 @@ public class Response {
     @JoinColumn(name = "question_id", nullable = false)
     private Question question;
 
+    @ManyToOne
+    @JoinColumn(name = "choice_id")
+    private QuestionChoice choice;
+
     public Response() {}
 
     public Integer getResponseId() { return responseId; }
@@ -26,4 +30,6 @@ public class Response {
     public void setAttempt(AssessmentAttempt value) { this.attempt = value; }
     public Question getQuestion() { return question; }
     public void setQuestion(Question value) { this.question = value; }
+    public QuestionChoice getChoice() { return choice; }
+    public void setChoice(QuestionChoice value) { this.choice = value; }
 }
