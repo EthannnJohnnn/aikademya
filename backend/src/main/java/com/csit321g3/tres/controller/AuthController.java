@@ -1,6 +1,8 @@
 package com.csit321g3.tres.controller;
 
 import com.csit321g3.tres.dto.LoginRequest;
+import com.csit321g3.tres.dto.RegistrationRequest;
+import com.csit321g3.tres.service.RegistrationService;
 import com.csit321g3.tres.dto.SessionResponse;
 import com.csit321g3.tres.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,10 +31,13 @@ public class AuthController {
     public void invalidCredentialsRequest() {}
 
     private final AuthService service;
+    private final RegistrationService registration;
     private final SecurityContextRepository contexts;
     private final CsrfTokenRepository csrfTokens;
 
-    public AuthController(AuthService service, SecurityContextRepository contexts, CsrfTokenRepository csrfTokens) {
+    public AuthController(AuthService service, RegistrationService registration,
+            SecurityContextRepository contexts, CsrfTokenRepository csrfTokens) {
+        this.registration = registration;
         this.service = service;
         this.contexts = contexts;
         this.csrfTokens = csrfTokens;
@@ -41,6 +46,12 @@ public class AuthController {
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) {
         return Map.of("token", token.getToken(), "headerName", token.getHeaderName());
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void register(@Valid @RequestBody RegistrationRequest body) {
+        registration.register(body);
     }
 
     @PostMapping("/login")

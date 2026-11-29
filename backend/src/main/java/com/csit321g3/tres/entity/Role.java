@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "roles")
 public class Role {
+    public static final String TEACHER = "Teacher";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

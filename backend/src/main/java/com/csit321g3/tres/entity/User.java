@@ -4,7 +4,8 @@ import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = @UniqueConstraint(
+    name = "uk_users_normalized_email", columnNames = "normalized_email"))
 public class User {
 
     @Id
@@ -18,6 +19,17 @@ public class User {
 
     @Column(name = "email", nullable = false)
     private String email;
+
+    // Legacy rows can have a null key, including historical case-variant duplicates.
+    @JsonIgnore
+    @Column(name = "normalized_email")
+    private String normalizedEmail;
+
+    @PrePersist
+    @PreUpdate
+    private void updateEmailKey() {
+        normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
 
     // Existing users remain unable to sign in until a password is provisioned.
     @JsonIgnore

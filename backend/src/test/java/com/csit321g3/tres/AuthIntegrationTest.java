@@ -25,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthIntegrationTest {
     @Autowired WebApplicationContext context;
     @Autowired UserRepository users;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     MockMvc mvc;
 
@@ -84,7 +85,8 @@ class AuthIntegrationTest {
 
     @Test void legacyAndDuplicateAccountsFailClosed() throws Exception {
         User legacy = new User(); legacy.setEmail("legacy@example.com"); users.save(legacy);
-        User duplicate = new User(); duplicate.setEmail("TEACHER@example.com"); users.save(duplicate);
+        // Simulate a row written before normalized_email was introduced.
+        jdbc.update("insert into users (email) values (?)", "TEACHER@example.com");
         for (String email : new String[]{"teacher@example.com", "legacy@example.com"}) {
             Token csrf = token(null);
             mvc.perform(post("/api/auth/login").session(csrf.session())

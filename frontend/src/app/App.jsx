@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import AuthLayout from "../layouts/AuthLayout";
 import PlaceholderPage from "../components/ui/PlaceholderPage";
 import LoginPage from "../features/auth/pages/LoginPage";
+import RegisterPage from "../features/auth/pages/RegisterPage";
 import AccountSettingsPage from "../features/account/pages/AccountSettingsPage";
 import ProtectedRoute from "../routes/ProtectedRoute";
 import DashboardLayout from "../layouts/DashboardLayout";
@@ -24,7 +25,7 @@ export default function App() {
 
         <Route
           path="/register"
-          element={<PlaceholderPage title="Registration" />}
+          element={<RegisterPage />}
         />
 
         <Route

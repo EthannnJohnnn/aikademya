@@ -86,7 +86,7 @@ The normal flow is page or hook → feature API module → shared API client →
   module names. Add only the feature subfolders that have a purpose.
 
 Public routes currently include `/login`, `/register`, `/forgot-password` and
-`/reset-password`. Registration and recovery remain placeholders. `/account` is
+`/reset-password`. Registration creates a teacher account. Recovery routes remain placeholders. `/account` is
 protected in the frontend, as is the new `/dashboard` successful-login destination.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
@@ -189,7 +189,8 @@ AUTH-01 implements the session endpoints below. Account endpoints remain propose
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | `/api/auth/csrf` | Obtain a session-bound CSRF token before login/logout |
+| GET | `/api/auth/csrf` | Obtain a session-bound CSRF token before registration, login or logout |
+| POST | `/api/auth/register` | Create a teacher account with a BCrypt hash and server-assigned role |
 | POST | `/api/auth/login` | Verify credentials and establish a server session |
 | GET | `/api/auth/me` | Read the authenticated user |
 | POST | `/api/auth/logout` | Invalidate the session |
@@ -206,9 +207,14 @@ Frontend guards only control navigation; clients must never assign their own rol
 
 `users.password_hash` is nullable for compatibility with existing rows and excluded from
 JSON. User CRUD request/response contracts are unchanged. Existing users without hashes
-cannot log in; registration/provisioning must set a BCrypt hash and enforce unique
-normalized email addresses. Duplicate emails fail authentication. No existing rows were
-migrated or assigned passwords. The browser test launcher under `src/test` uses an
+cannot log in. Registration and user CRUD check existing emails including legacy rows.
+New and updated rows carry a trimmed, lowercase `users.normalized_email` with the
+unique constraint `uk_users_normalized_email` to arbitrate concurrent writes.
+The column is nullable so existing duplicate rows can be retained and investigated.
+When applying this schema outside local Hibernate update, add the nullable column
+and unique constraint before enabling registration. Login continues to reject
+ambiguous identities. Startup reuses or creates the Teacher role. Registration
+writes the user and role link atomically. The browser test launcher under `src/test` uses an
 isolated in-memory database and is not part of the production artifact.
 
 Before changing a shared API, record method/path, request and response examples,

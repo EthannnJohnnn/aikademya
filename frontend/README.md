@@ -30,8 +30,8 @@ It is a minimal teacher welcome page; learning features remain separate tasks.
 `/account` and `/dashboard` preserve their requested URLs through sign-in.
 `/` and unknown routes redirect to `/login`. An authenticated login-page visitor
 goes to `/dashboard` unless returning to one of those protected routes.
-Cayl owns `/register`, `/forgot-password`, and `/reset-password`; these remain
-the existing placeholders and are not implemented by this feature.
+Cayl owns teacher registration at `/register` and the recovery placeholders
+at `/forgot-password` and `/reset-password`.
 
 ## Authentication contract
 
@@ -40,11 +40,12 @@ The backend now implements these session endpoints:
 | Method | Path | Contract |
 | --- | --- | --- |
 | GET | `/api/auth/csrf` | Return `{ token, headerName }` and establish a session for CSRF protection. |
+| POST | `/api/auth/register` | Accept `{ email, password }` and create a teacher. Return 201 with an empty body. |
 | POST | `/api/auth/login` | Accept `{ email, password }`; establish server session. |
 | GET | `/api/auth/me` | Return authenticated user; 401 for no session. |
 | POST | `/api/auth/logout` | Invalidate session; return 2xx (204 supported). |
 
-Before each login/logout POST, the client obtains a fresh CSRF token and sends
+Before each registration, login or logout POST, the client obtains a fresh CSRF token and sends
 it as `X-CSRF-TOKEN`. Login returns 204 on success, 401 for wrong/unknown
 credentials, 400 for invalid input and 403 for missing/invalid CSRF tokens.
 The backend verifies BCrypt password hashes, changes the session ID on login,
@@ -80,8 +81,12 @@ account saving, cookie persistence, or logout invalidation.
 Existing database users have a nullable `password_hash` and cannot sign in until
 a password has been securely provisioned. No default password or production seed
 account is installed. Existing user CRUD does not accept or return password hashes.
-The registration task must hash passwords through the backend PasswordEncoder,
-enforce unique normalized email addresses and save the hash when creating users.
+Registration checks password confirmation in the form and sends only email and password.
+The backend trims and lowercases the email, validates it (up to 254 characters),
+and accepts nonblank passwords of at least 8 characters and at most 72 UTF-8 bytes.
+It hashes the password and assigns the Teacher role in the same transaction.
+Invalid input returns 400, an invalid CSRF token returns 403, and a duplicate email
+returns 409. After creation the teacher follows the sign-in link to start a session.
 Ambiguous legacy email records fail authentication rather than selecting one user.
 Login currently supports BCrypt's 72-byte password limit.
 

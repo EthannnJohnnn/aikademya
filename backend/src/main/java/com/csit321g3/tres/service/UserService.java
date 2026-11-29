@@ -70,11 +70,28 @@ public class UserService {
         }
     }
 
+    User saveWithUniqueEmail(User user) {
+        if (repository.countOtherUsersWithEmail(user.getEmail(), user.getUserId()) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
+        }
+        try {
+            return repository.saveAndFlush(user);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            // Another request may have committed the same email after the check.
+            if (ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && violation.getConstraintName() != null
+                    && violation.getConstraintName().toLowerCase(java.util.Locale.ROOT).contains("uk_users_normalized_email")) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
+            }
+            throw ex;
+        }
+    }
+
     public UserResponse create(UserRequest request) {
         User user = new User();
         apply(user, request);
 
-        return toResponse(repository.save(user));
+        return toResponse(saveWithUniqueEmail(user));
     }
 
     public UserResponse update(
@@ -83,7 +100,7 @@ public class UserService {
         User user = findEntityById(id);
         apply(user, request);
 
-        return toResponse(repository.save(user));
+        return toResponse(saveWithUniqueEmail(user));
     }
 
     public void delete(Integer id) {
