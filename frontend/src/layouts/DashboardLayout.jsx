@@ -25,7 +25,10 @@ export default function DashboardLayout() {
     <div className="dashboard-shell">
       <header className="auth-header dashboard-header">
         <Link to="/account" className="brand">AIKademya</Link>
-        <nav aria-label="Account navigation"><NavLink to="/account">Account Settings</NavLink></nav>
+        <nav aria-label="Account navigation">
+          <NavLink to="/account">Account Settings</NavLink>
+          <NavLink to="/diagnostic">Diagnostic</NavLink>
+        </nav>
         <span className="user-email">{user.email}</span>
         <button className="secondary-button" onClick={handleLogout} disabled={pending}>{pending ? "Signing out…" : "Logout"}</button>
       </header>
