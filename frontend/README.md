@@ -25,22 +25,35 @@ Vite environment values are public; never put secrets in them.
 ## Routes and ownership
 
 Ethan owns `/login`, logout, session state, route protection, and `/account`.
-`/account` preserves its requested URL through sign-in. `/` and unknown routes
-redirect to `/login`. An authenticated login-page visitor goes to `/account`.
+`/dashboard` is the default successful-login destination, as agreed for AUTH-01.
+It is a minimal teacher welcome page; learning features remain separate tasks.
+`/account` and `/dashboard` preserve their requested URLs through sign-in.
+`/` and unknown routes redirect to `/login`. An authenticated login-page visitor
+goes to `/dashboard` unless returning to one of those protected routes.
 Cayl owns `/register`, `/forgot-password`, and `/reset-password`; these remain
 the existing placeholders and are not implemented by this feature.
 
-## Pending backend integration
+## Authentication contract
 
-These proposed endpoints are **not implemented by the current backend**:
+The backend now implements these session endpoints:
 
 | Method | Path | Contract |
 | --- | --- | --- |
+| GET | `/api/auth/csrf` | Return `{ token, headerName }` and establish a session for CSRF protection. |
 | POST | `/api/auth/login` | Accept `{ email, password }`; establish server session. |
 | GET | `/api/auth/me` | Return authenticated user; 401 for no session. |
 | POST | `/api/auth/logout` | Invalidate session; return 2xx (204 supported). |
-| GET | `/api/account/me` | Return current user's account. |
-| PATCH | `/api/account/me` | Accept `{ email }` for current user; 2xx/204 supported. |
+
+Before each login/logout POST, the client obtains a fresh CSRF token and sends
+it as `X-CSRF-TOKEN`. Login returns 204 on success, 401 for wrong/unknown
+credentials, 400 for invalid input and 403 for missing/invalid CSRF tokens.
+The backend verifies BCrypt password hashes, changes the session ID on login,
+rotates the CSRF token and stores identity in the server session. Logout
+invalidates that session. Cookies are HttpOnly, SameSite=Lax, cookie-only,
+with a 30-minute inactivity timeout. Configure Secure cookies and HTTPS in deployment.
+
+`GET /api/account/me` and `PATCH /api/account/me` remain **unimplemented**;
+their existing frontend clients and page are preserved.
 
 User responses are JSON objects with `userId`, `email`, `schoolId` (nullable),
 and `roles` (array, possibly empty). Roles can be strings or objects with
@@ -49,23 +62,43 @@ by `/api/auth/me` verification before the UI considers the user signed in.
 An account save is followed by another session refresh. Failed logout keeps
 frontend state because server invalidation has not been confirmed.
 
-Requests use `credentials: "include"`. Spring Boot must implement secure
-password verification, session creation/expiry/invalidation, HttpOnly cookies,
-appropriate SameSite/Secure settings, and server authorization for every
-protected operation. Account identity must come from the session, never a
-client-selected user ID. Cross-origin development requires explicit allowed
-frontend origins and credentialed CORS (including PATCH/OPTIONS). Agree on and
-integrate the server's CSRF protection/token contract before deployment.
+Requests use `credentials: "include"`. Auth CORS accepts the explicitly configured
+`aikademya.auth.allowed-origins`, defaulting to localhost and 127.0.0.1 on port 5173.
+Use the same hostname for frontend and backend (for example, both `localhost`)
+so SameSite cookies work; mixing localhost and 127.0.0.1 is cross-site.
+The security filter chain covers `/api/auth/**` only. Existing CRUD endpoint
+authorization is unchanged and remains separate required work before deployment.
 
-Until those APIs exist, login/account requests show readable unavailable or
-connection errors. No mock sessions or localStorage tokens/passwords are used.
+Unavailable backend/account requests show readable errors. No mock sessions or
+localStorage tokens/passwords are used.
 Frontend route guards only control navigation; they do not authorize backend
 access. Browser checks with an unavailable backend cannot validate real sign-in,
 account saving, cookie persistence, or logout invalidation.
 
-Manual browser checklist: check desktop/mobile layouts; submit empty fields and
-an invalid email; toggle Show/Hide; follow registration and recovery links; open
-`/account` without a session and confirm `/login` preserves the requested route;
-submit valid-format test credentials against the unavailable backend and confirm
-readable feedback. Once the backend exists, also verify login, reload persistence,
-account updates, expired sessions, and failed/successful logout.
+## Account provisioning and isolated verification
+
+Existing database users have a nullable `password_hash` and cannot sign in until
+a password has been securely provisioned. No default password or production seed
+account is installed. Existing user CRUD does not accept or return password hashes.
+The registration task must hash passwords through the backend PasswordEncoder,
+enforce unique normalized email addresses and save the hash when creating users.
+Ambiguous legacy email records fail authentication rather than selecting one user.
+Login currently supports BCrypt's 72-byte password limit.
+
+For browser verification, run from `backend/`:
+
+```powershell
+.\mvnw.cmd spring-boot:test-run "-Dspring-boot.test-run.main-class=com.csit321g3.tres.AuthBrowserApplication"
+```
+
+This test-classpath-only entry point starts the real backend on loopback port 8080,
+uses a disposable in-memory H2 database, and creates the fictional account defined
+in `AuthBrowserApplication.java`. It never uses the persistent development database
+and is not included in the production application. Start Vite normally and open
+`http://localhost:5173/login` with the default localhost API URL. Stop both servers
+when finished. The fixture verifies real hashing/session behavior; it does not
+bypass authentication.
+
+Manual browser checklist: empty/invalid fields; Show/Hide; placeholder links;
+wrong password error; valid login to `/dashboard`; reload persistence; logout;
+unauthenticated `/dashboard` redirect. Account-update integration remains a separate task.

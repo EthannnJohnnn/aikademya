@@ -9,13 +9,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = "GET", data, signal } = {}) {
+export async function request(path, { method = "GET", data, signal, headers = {} } = {}) {
   let response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       method,
       credentials: "include",
-      headers: { Accept: "application/json", ...(data === undefined ? {} : { "Content-Type": "application/json" }) },
+      headers: { Accept: "application/json", ...(data === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       signal,
     });

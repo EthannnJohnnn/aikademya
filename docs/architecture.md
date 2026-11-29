@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository inspected on 2026-11-09 and the boundaries contributors
+This describes the repository, updated for AUTH-01 on 2026-11-28, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -14,8 +14,8 @@ no generative-AI service is required by the current architecture.
 
 | Area | Present in the repository | Pending or limited |
 | --- | --- | --- |
-| Frontend | React, Vite, JavaScript/JSX, React Router, shared layouts, login/account UI and session API client | Real authentication depends on backend endpoints |
-| Backend | Java 21 target, Spring Boot, Spring MVC, Jakarta Validation, Spring Data JPA; CRUD controllers/services/repositories | Secure authentication and account-self-service endpoints are not implemented |
+| Frontend | React, Vite, JavaScript/JSX, React Router, shared layouts, login/account UI, minimal teacher dashboard and session API client | Account-self-service integration remains pending |
+| Backend | Java 21 target, Spring Boot, Spring MVC, Jakarta Validation, Spring Data JPA, Spring Security; session authentication and CRUD layers | Account-self-service endpoints and authorization for legacy CRUD remain pending |
 | Persistence | File-backed H2 locally; Hibernate `ddl-auto=update` | MySQL driver is available but not configured as the active database; production database and migration process need a recorded decision |
 | User administration | User, role, user-role, school and division CRUD | CRUD existence does not establish login or authorization |
 | Learning and assessment | Learning content, assessments, attempts, responses, diagnostic results, competencies, pathways, progress and certificate CRUD | CRUD alone does not demonstrate an integrated learning workflow, scoring rules or certificate issuance process |
@@ -87,8 +87,8 @@ The normal flow is page or hook → feature API module → shared API client →
 
 Public routes currently include `/login`, `/register`, `/forgot-password` and
 `/reset-password`. Registration and recovery remain placeholders. `/account` is
-protected in the frontend. See [frontend/README.md](../frontend/README.md) for setup,
-routing behavior and the proposed session contract.
+protected in the frontend, as is the new `/dashboard` successful-login destination.
+See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
 ## Backend responsibilities
 
@@ -185,21 +185,31 @@ PUT for updates and DELETE for deletion. Expected status patterns are 200 reads/
 relationship conflicts. Verify each endpoint's actual implementation and tests; a
 uniform error-body schema has not yet been established.
 
-The frontend proposes these additional endpoints, which are not yet implemented:
+AUTH-01 implements the session endpoints below. Account endpoints remain proposed:
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| GET | `/api/auth/csrf` | Obtain a session-bound CSRF token before login/logout |
 | POST | `/api/auth/login` | Verify credentials and establish a server session |
 | GET | `/api/auth/me` | Read the authenticated user |
 | POST | `/api/auth/logout` | Invalidate the session |
-| GET | `/api/account/me` | Read the current user's account |
-| PATCH | `/api/account/me` | Update permitted fields on that account |
+| GET | `/api/account/me` | Pending: read the current user's account |
+| PATCH | `/api/account/me` | Pending: update permitted fields on that account |
 
 Requests use `credentials: "include"`; passwords and auth tokens are not stored in
-localStorage. The backend must implement password verification, secure session cookies,
-CSRF handling, explicit credentialed CORS and authorization. Account identity must come
-from the server session. Multiple roles are supported by the proposed response contract;
-clients must not assign their own roles. Frontend guards only control navigation.
+localStorage. Spring Security handles session persistence, CSRF and explicit credentialed
+CORS for `/api/auth/**`. Login checks BCrypt hashes, rotates the session ID and CSRF
+token, and returns 204. `/me` returns identity/roles from the database; logout invalidates
+the session. Session cookies are HttpOnly and SameSite=Lax; deployment must use HTTPS
+and Secure cookies. Legacy CRUD authorization is unchanged, not secured by this slice.
+Frontend guards only control navigation; clients must never assign their own roles.
+
+`users.password_hash` is nullable for compatibility with existing rows and excluded from
+JSON. User CRUD request/response contracts are unchanged. Existing users without hashes
+cannot log in; registration/provisioning must set a BCrypt hash and enforce unique
+normalized email addresses. Duplicate emails fail authentication. No existing rows were
+migrated or assigned passwords. The browser test launcher under `src/test` uses an
+isolated in-memory database and is not part of the production artifact.
 
 Before changing a shared API, record method/path, request and response examples,
 ID types/nullability, validation, status codes, authorization, migration impact and

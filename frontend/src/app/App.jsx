@@ -6,6 +6,7 @@ import AccountSettingsPage from "../features/account/pages/AccountSettingsPage";
 import ProtectedRoute from "../routes/ProtectedRoute";
 import DashboardLayout from "../layouts/DashboardLayout";
 import DiagnosticQuestionnairePage from "../features/diagnostic/pages/DiagnosticQuestionnairePage";
+import DashboardPage from "../features/auth/pages/DashboardPage";
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/account" element={<AccountSettingsPage />} />
           <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
         </Route>

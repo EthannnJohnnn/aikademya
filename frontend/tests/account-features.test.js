@@ -14,9 +14,14 @@ const { emailError } = await server.ssrLoadModule("/src/lib/validation.js");
 const { login, me, logout } = await server.ssrLoadModule("/src/features/auth/api/sessionApi.js");
 const { getMe, updateMe } = await server.ssrLoadModule("/src/features/account/api/accountApi.js");
 
-test("API methods use the proposed endpoints and credentialed requests", async () => {
+test("API methods use credentialed requests and fresh CSRF tokens for auth mutations", async () => {
   const calls = [];
-  globalThis.fetch = async (url, options) => { calls.push({ url, ...options }); return new Response(null, { status: 204 }); };
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, ...options });
+    return new URL(url).pathname === "/api/auth/csrf"
+      ? Response.json({ token: `csrf-${calls.length}`, headerName: "X-CSRF-TOKEN" })
+      : new Response(null, { status: 204 });
+  };
   await login({ email: "teacher@example.com", password: "test-only" });
   await me();
   await logout();
@@ -24,18 +29,21 @@ test("API methods use the proposed endpoints and credentialed requests", async (
   await updateMe({ email: "updated@example.com", userId: 99, roles: ["Administrator"] });
   await apiClient.delete("/example");
   assert.deepEqual(calls.map(({ url, method }) => [new URL(url).pathname, method]), [
-    ["/api/auth/login", "POST"], ["/api/auth/me", "GET"], ["/api/auth/logout", "POST"],
+    ["/api/auth/csrf", "GET"], ["/api/auth/login", "POST"], ["/api/auth/me", "GET"],
+    ["/api/auth/csrf", "GET"], ["/api/auth/logout", "POST"],
     ["/api/account/me", "GET"], ["/api/account/me", "PATCH"], ["/example", "DELETE"],
   ]);
   assert.ok(calls.every((call) => call.credentials === "include"));
-  assert.deepEqual(JSON.parse(calls[4].body), { email: "updated@example.com" });
+  assert.deepEqual(JSON.parse(calls[6].body), { email: "updated@example.com" });
+  assert.equal(calls[1].headers["X-CSRF-TOKEN"], "csrf-1");
+  assert.equal(calls[4].headers["X-CSRF-TOKEN"], "csrf-4");
 });
 
 test("API handles JSON, empty bodies, malformed responses, and network failures", async () => {
   globalThis.fetch = async () => new Response('{"userId":1}');
   assert.deepEqual(await me(), { userId: 1 });
   globalThis.fetch = async () => new Response(null, { status: 204 });
-  assert.equal(await logout(), null);
+  assert.equal(await apiClient.post("/example"), null);
   globalThis.fetch = async () => new Response("<html>Not JSON</html>");
   await assert.rejects(me, (error) => error instanceof ApiError && error.code === "INVALID_RESPONSE");
   globalThis.fetch = async () => { throw new TypeError("connection refused"); };
@@ -46,7 +54,9 @@ test("API handles JSON, empty bodies, malformed responses, and network failures"
 
 test("HTTP failures remain failures and produce readable, non-sensitive errors", async () => {
   for (const status of [401, 403, 404, 429, 500]) {
-    globalThis.fetch = async () => new Response("raw server secrets", { status });
+    globalThis.fetch = async (url) => new URL(url).pathname === "/api/auth/csrf"
+      ? Response.json({ token: "test-csrf", headerName: "X-CSRF-TOKEN" })
+      : new Response("raw server secrets", { status });
     await assert.rejects(login.bind(null, {}), (error) => {
       assert.equal(error.status, status);
       const message = errorMessage(error, "login");
@@ -58,6 +68,14 @@ test("HTTP failures remain failures and produce readable, non-sensitive errors",
   assert.match(errorMessage(new ApiError("", { status: 401 }), "login"), /Invalid email or password/);
   assert.match(errorMessage(new ApiError("", { status: 404 }), "login"), /authentication endpoint is unavailable/);
   assert.match(errorMessage(new ApiError("", { status: 429 })), /Too many requests/);
+});
+
+test("missing CSRF token prevents sending credentials", async () => {
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(url); return Response.json({}); };
+  await assert.rejects(() => login({ email: "teacher@example.com", password: "test-only" }),
+    (error) => error.code === "INVALID_RESPONSE");
+  assert.deepEqual(calls.map(url => new URL(url).pathname), ["/api/auth/csrf"]);
 });
 
 test("aborted requests remain distinguishable from connection failures", async () => {

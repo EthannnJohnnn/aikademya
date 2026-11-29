@@ -21,20 +21,42 @@ export default function DashboardLayout() {
       setPending(false);
     }
   }
-  return (
+  
+
+return (
     <div className="dashboard-shell">
       <header className="auth-header dashboard-header">
-        <Link to="/account" className="brand">AIKademya</Link>
+        <Link to="/dashboard" className="brand">
+          AIKademya
+        </Link>
+
         <nav aria-label="Account navigation">
+          <NavLink to="/dashboard">Dashboard</NavLink>
+          {" · "}
           <NavLink to="/account">Account Settings</NavLink>
+          {" · "}
           <NavLink to="/diagnostic">Diagnostic</NavLink>
         </nav>
+
         <span className="user-email">{user.email}</span>
-        <button className="secondary-button" onClick={handleLogout} disabled={pending}>{pending ? "Signing out…" : "Logout"}</button>
+        <button
+          className="secondary-button"
+          onClick={handleLogout}
+          disabled={pending}
+        >
+          {pending ? "Signing out…" : "Logout"}
+        </button>
       </header>
+
       <main className="dashboard-main">
-        {error && <div role="alert" className="message message-error">{error}</div>}
-        <span className="sr-only" role="status">{pending ? "Signing out. Please wait." : ""}</span>
+        {error && (
+          <div role="alert" className="message message-error">
+            {error}
+          </div>
+        )}
+        <span className="sr-only" role="status">
+          {pending ? "Signing out. Please wait." : ""}
+        </span>
         <Outlet />
       </main>
     </div>
