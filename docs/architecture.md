@@ -225,6 +225,23 @@ calls it or a mock returns a successful response.
 
 Use the [API contract template](templates/api-contract.md) for this agreement.
 
+## Module catalog and pathway navigation
+
+The dashboard links to the protected React route `/modules`. PATH-01 and PATH-02
+can link directly to `/modules/{id}` using the learning module ID, a Java
+`Long`. A pathway-module association ID or a progress record ID identifies a
+different record. The detail page fetches its own data on direct navigation.
+
+The catalog reads `GET /api/modules` (an array, empty when no modules exist)
+and `GET /api/modules/{id}` (one module, or 404). Both support credentialed
+browser reads from the configured frontend origins. The existing CRUD access
+policy still applies. A module has JSON fields `id`, `title`, and `description`.
+The nullable `modules.description` column holds up to 4000 characters. Existing
+rows and title-only creates can have no description. A PUT omitting the
+description or sending null preserves its current value; an empty string
+clears the displayed description. For databases managed outside Hibernate
+schema update, add the nullable column before deploying this version.
+
 ## Local execution and verification
 
 Frontend commands run inside `frontend/`:
