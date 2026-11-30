@@ -18,9 +18,11 @@ public class LearningModuleController {
         this.service = service;
     }
 
+    @CrossOrigin(origins = "${aikademya.auth.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}", allowCredentials = "true")
     @GetMapping
     public List<LearningModule> getAll() { return service.getAll(); }
 
+    @CrossOrigin(origins = "${aikademya.auth.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}", allowCredentials = "true")
     @GetMapping("/{id}")
     public LearningModule getById(@PathVariable Long id) { return service.getById(id); }
 

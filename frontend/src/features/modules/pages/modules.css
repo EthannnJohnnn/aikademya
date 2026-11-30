@@ -1,0 +1,13 @@
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.module-page .settings-card {
+  overflow-wrap: anywhere;
+}
+
+.module-page .settings-card p {
+  white-space: pre-wrap;
+}

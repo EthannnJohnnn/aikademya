@@ -18,7 +18,9 @@ export default function LoginPage() {
   const passwordInput = useRef(null);
   const requested = location.state?.from;
   // Only return to routes implemented by this application; never accept an external URL.
-  const destination = ["/dashboard", "/account"].includes(requested?.pathname) ? `${requested.pathname}${requested.search || ""}${requested.hash || ""}` : "/dashboard";
+  const canReturn = ["/dashboard", "/account"].includes(requested?.pathname)
+    || /^\/modules(?:\/\d+)?$/.test(requested?.pathname);
+  const destination = canReturn ? `${requested.pathname}${requested.search || ""}${requested.hash || ""}` : "/dashboard";
 
   function handleEmailChange(event) {
     const value = event.target.value;
