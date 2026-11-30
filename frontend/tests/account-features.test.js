@@ -101,6 +101,46 @@ test("login renders labeled fields, masked password, toggle, and Cayl's links", 
   }
 });
 
+test("registration validates the password, matching confirmation, and email", async () => {
+  const { registrationErrors } = await server.ssrLoadModule("/src/features/auth/lib/registrationValidation.js");
+  const valid = { email: " teacher@example.com ", password: "abcdefgh", confirmation: "abcdefgh" };
+  assert.deepEqual(registrationErrors(valid), {});
+  for (const fields of [
+    { email: "abc" }, { email: "a".repeat(250) + "@school.edu" }, { password: "short" },
+    { password: "        " }, { password: "é".repeat(37) }, { confirmation: "" }, { confirmation: "different" },
+  ]) {
+    assert.ok(registrationErrors({ ...valid, ...fields })[Object.keys(fields)[0]]);
+  }
+});
+
+test("register sends only credentials with the session CSRF token and surfaces conflicts", async () => {
+  const { register } = await server.ssrLoadModule("/src/features/auth/api/sessionApi.js");
+  const paths = [];
+  globalThis.fetch = async (url, options) => {
+    const path = new URL(url).pathname;
+    paths.push(path);
+    if (path === "/api/auth/csrf") return Response.json({ token: "fixture", headerName: "X-CSRF-TOKEN" });
+    assert.equal(options.method, "POST");
+    assert.equal(options.credentials, "include");
+    assert.equal(options.headers["X-CSRF-TOKEN"], "fixture");
+    assert.deepEqual(JSON.parse(options.body), { email: "teacher@example.com", password: "test-only" });
+    return new Response(null, { status: 409 });
+  };
+  await assert.rejects(() => register({ email: " teacher@example.com ", password: "test-only",
+    confirmation: "test-only", roleId: 9 }), error => error.status === 409);
+  assert.deepEqual(paths, ["/api/auth/csrf", "/api/auth/register"]);
+});
+
+test("the public register route renders the teacher form and login link", async () => {
+  const { MemoryRouter } = await import("react-router");
+  const { default: App } = await server.ssrLoadModule("/src/app/App.jsx");
+  const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ["/register"] },
+    React.createElement(App)));
+  for (const value of ['name="email"', 'name="password"', 'name="confirmation"', 'href="/login"', "Create account"]) {
+    assert.ok(html.includes(value), `Missing ${value}`);
+  }
+});
+
 test("protected routes render no private content while checking or without a session", async () => {
   const { MemoryRouter } = await import("react-router");
   const { AuthContext } = await server.ssrLoadModule("/src/features/auth/context/AuthContext.js");

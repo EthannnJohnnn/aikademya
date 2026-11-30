@@ -48,6 +48,7 @@ public class AuthSecurityConfig {
             .securityContext(config -> config.securityContextRepository(contexts))
             .authorizeHttpRequests(config -> config
                 .requestMatchers("/api/auth/csrf", "/api/auth/login").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/register").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(config -> config
                 .authenticationEntryPoint((request, response, exception) -> response.setStatus(401))
