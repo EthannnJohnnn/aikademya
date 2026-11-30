@@ -65,6 +65,17 @@ class LearningContentCrudTest {
     }
 
     @Test
+    void descriptionsSurviveTitleOnlyUpdates() throws Exception {
+        long id = create("/api/modules", "{\"title\":\"Foundations\",\"description\":\"AI basics\"}");
+        mvc.perform(put("/api/modules/" + id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Introduction\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("AI basics"));
+        mvc.perform(get("/api/modules/" + id).header("Origin", "http://localhost:5173"))
+            .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+            .andExpect(jsonPath("$.description").value("AI basics"));
+    }
+
+    @Test
     void fullChainSupportsCreateReadUpdateDelete() throws Exception {
         long moduleId = createModule();
         long lessonId = createLesson(moduleId);

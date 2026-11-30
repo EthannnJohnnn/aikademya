@@ -16,6 +16,13 @@ public class LearningModule {
     @Column(nullable = false)
     private String title;
 
+    @Column(length = 4000)
+    @jakarta.validation.constraints.Size(max = 4000)
+    private String description;
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
     public LearningModule() {}
 
     public Long getId() { return id; }
