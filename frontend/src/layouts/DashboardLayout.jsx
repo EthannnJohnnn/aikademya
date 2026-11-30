@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import useAuth from "../features/auth/hooks/useAuth";
 import { errorMessage } from "../lib/apiClient";
+import { homeFor, navigationFor } from "../features/auth/lib/roleAccess";
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
@@ -26,16 +27,17 @@ export default function DashboardLayout() {
 return (
     <div className="dashboard-shell">
       <header className="auth-header dashboard-header">
-        <Link to="/dashboard" className="brand">
+        <Link to={homeFor(user)} className="brand">
           AIKademya
         </Link>
 
         <nav aria-label="Account navigation">
-          <NavLink to="/dashboard">Dashboard</NavLink>
-          {" · "}
-          <NavLink to="/account">Account Settings</NavLink>
-          {" · "}
-          <NavLink to="/diagnostic">Diagnostic</NavLink>
+          {navigationFor(user).map((item, index) => (
+            <span key={item.path}>
+              {index > 0 && " · "}
+              <NavLink to={item.path}>{item.label}</NavLink>
+            </span>
+          ))}
         </nav>
 
         <span className="user-email">{user.email}</span>

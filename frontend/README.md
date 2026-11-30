@@ -25,11 +25,26 @@ Vite environment values are public; never put secrets in them.
 ## Routes and ownership
 
 Ethan owns `/login`, logout, session state, route protection, and `/account`.
-`/dashboard` is the default successful-login destination, as agreed for AUTH-01.
-It is a minimal teacher welcome page; learning features remain separate tasks.
-`/account` and `/dashboard` preserve their requested URLs through sign-in.
-`/` and unknown routes redirect to `/login`. An authenticated login-page visitor
-goes to `/dashboard` unless returning to one of those protected routes.
+AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
+
+| Route | Permitted roles | Status |
+| --- | --- | --- |
+| `/dashboard` | `Teacher` | Minimal teacher welcome page |
+| `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages |
+| `/diagnostic` | `Teacher` | Existing diagnostic feature |
+| `/admin/dashboard` | `Administrator` | Placeholder for ADMIN-01 |
+| `/account` | Either role | Existing account page; account API remains pending |
+| `/access-denied` | Any authenticated session | Recovery guidance and logout |
+
+Users with both roles can access both areas and default to `/admin/dashboard`.
+Teachers default to `/dashboard`; missing or unsupported roles default to
+`/access-denied`. Only permitted, implemented routes can be restored after login,
+including their query string and fragment. `/` and unknown routes redirect through
+`/login`, which selects the authenticated user's role destination.
+Roles are case-sensitive strings, not aliases or objects. Navigation and route
+guards share `features/auth/lib/roleAccess.js`. These guards do not authorize APIs.
+See [AUTH-03 verification and handoff](../docs/auth-03-review.md).
+
 Cayl owns teacher registration at `/register` and the recovery placeholders
 at `/forgot-password` and `/reset-password`.
 
@@ -57,8 +72,9 @@ with a 30-minute inactivity timeout. Configure Secure cookies and HTTPS in deplo
 their existing frontend clients and page are preserved.
 
 User responses are JSON objects with `userId`, `email`, `schoolId` (nullable),
-and `roles` (array, possibly empty). Roles can be strings or objects with
-`roleName`/`name`; all are displayed read-only. A successful login is followed
+and `roles` (array of strings, possibly empty). The legacy account display can
+also render role objects, but navigation accepts only the session's string roles.
+A successful login is followed
 by `/api/auth/me` verification before the UI considers the user signed in.
 An account save is followed by another session refresh. Failed logout keeps
 frontend state because server invalidation has not been confirmed.
@@ -97,12 +113,13 @@ For browser verification, run from `backend/`:
 ```
 
 This test-classpath-only entry point starts the real backend on loopback port 8080,
-uses a disposable in-memory H2 database, and creates the fictional account defined
+uses a disposable in-memory H2 database, and creates the fictional accounts defined
 in `AuthBrowserApplication.java`. It never uses the persistent development database
 and is not included in the production application. Start Vite normally and open
 `http://localhost:5173/login` with the default localhost API URL. Stop both servers
 when finished. The fixture verifies real hashing/session behavior; it does not
-bypass authentication.
+bypass authentication. AUTH-03 fixtures cover teacher, administrator, both roles,
+and no assigned roles; credentials are defined only in that test launcher.
 
 Manual browser checklist: empty/invalid fields; Show/Hide; placeholder links;
 wrong password error; valid login to `/dashboard`; reload persistence; logout;

@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository, updated for AUTH-01 on 2026-11-28, and the boundaries contributors
+This describes the repository, updated for AUTH-03 on 2026-11-30, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -86,8 +86,14 @@ The normal flow is page or hook → feature API module → shared API client →
   module names. Add only the feature subfolders that have a purpose.
 
 Public routes currently include `/login`, `/register`, `/forgot-password` and
-`/reset-password`. Registration creates a teacher account. Recovery routes remain placeholders. `/account` is
-protected in the frontend, as is the new `/dashboard` successful-login destination.
+`/reset-password`. Registration creates a teacher account; recovery routes remain placeholders. `/account` is
+protected in the frontend for `Teacher` or `Administrator`. `/dashboard` and
+`/diagnostic`, `/modules`, and `/modules/:moduleId` require `Teacher`; `/admin/dashboard` requires `Administrator` and
+is a placeholder for ADMIN-01. Both-role users can access both areas and default
+to the administrator destination. Missing or unsupported roles receive access
+denied with logout available. Exact role names and permitted return URLs are
+centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath
+the existing session guard. Backend permission enforcement remains separate.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
 ## Backend responsibilities
