@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import useAuth from "../hooks/useAuth";
 
 export default function DashboardPage() {
@@ -9,7 +10,7 @@ export default function DashboardPage() {
       <p className="muted">Welcome, {user.email}.</p>
       <section className="settings-card">
         <h2>Your learning journey</h2>
-        <p>Learning modules and progress tracking are coming soon.</p>
+        <Link to="/modules">Browse learning modules</Link>
       </section>
     </section>
   );
