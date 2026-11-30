@@ -50,6 +50,11 @@ class AuthIntegrationTest {
         Token csrf = token(null);
         String before = csrf.session().getId();
         mvc.perform(post("/api/auth/login").session(csrf.session())
+            // Model the browser presenting the session ID issued by the CSRF request.
+            .with(request -> {
+                request.setRequestedSessionId(before);
+                return request;
+            })
             .header("X-CSRF-TOKEN", csrf.value()).contentType("application/json")
             .content("{\"email\":\"teacher@example.com\",\"password\":\"auth01-test-only\"}"))
             .andExpect(status().isNoContent());
