@@ -1,0 +1,17 @@
+.school-dashboard { --school-blue: #3157cc; --school-ink: #172033; --school-muted: #5c687c; color: var(--school-ink); }
+.school-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 28px; }
+.school-heading h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -1.4px; margin: 12px 0 8px; line-height: 1.2; }
+.school-heading p { color: var(--school-muted); margin: 0; font-size: 14px; line-height: 1.6; }
+.school-identity { display: flex; align-items: center; gap: 12px; max-width: 300px; }
+.school-identity strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.school-identity span:not(.school-monogram) { display: block; margin-top: 4px; color: var(--school-muted); font-size: 12px; }
+.school-monogram { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; background: #e9eefc; color: var(--school-blue); border-radius: 12px; font-size: 20px; font-weight: 700; }
+.school-state { padding: 64px 28px; text-align: center; background: white; border: 1px solid #e0e6f0; border-radius: 18px; }
+.school-state-symbol { display: inline-grid; place-items: center; width: 56px; height: 56px; color: var(--school-blue); background: #edf1fc; font-size: 28px; border-radius: 18px; }
+.school-state h2 { font-size: 21px; margin: 22px 0 10px; }
+.school-state p { max-width: 480px; margin: 0 auto; font-size: 14px; line-height: 1.8; color: var(--school-muted); }
+.school-state button { margin-top: 24px; padding-inline: 24px; }
+@media (max-width: 680px) {
+  .school-heading { flex-direction: column; align-items: flex-start; }
+  .school-state { padding: 40px 20px; }
+}
