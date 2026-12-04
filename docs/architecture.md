@@ -89,7 +89,10 @@ Public routes currently include `/login`, `/register`, `/forgot-password` and
 `/reset-password`. Registration creates a teacher account; recovery routes remain placeholders. `/account` is
 protected in the frontend for `Teacher` or `Administrator`. `/dashboard` and
 `/diagnostic`, `/modules`, and `/modules/:moduleId` require `Teacher`; `/admin/dashboard` requires `Administrator` and
-is a placeholder for ADMIN-01. Both-role users can access both areas and default
+shows the ADMIN-01 school dashboard availability state. A development-only
+`school-demo` mode provides explicitly fictional dashboard previews; persisted
+school reporting and server-side school scoping remain pending. See
+[ADMIN-01 UI handoff](admin-01-review.md). Both-role users can access both areas and default
 to the administrator destination. Missing or unsupported roles receive access
 denied with logout available. Exact role names and permitted return URLs are
 centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath

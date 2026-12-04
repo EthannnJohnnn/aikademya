@@ -32,7 +32,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 | `/dashboard` | `Teacher` | Minimal teacher welcome page |
 | `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
-| `/admin/dashboard` | `Administrator` | Placeholder for ADMIN-01 |
+| `/admin/dashboard` | `Administrator` | School dashboard UI; reporting API pending |
 | `/account` | Either role | Existing account page; account API remains pending |
 | `/access-denied` | Any authenticated session | Recovery guidance and logout |
 
@@ -47,6 +47,13 @@ See [AUTH-03 verification and handoff](../docs/auth-03-review.md).
 
 Cayl owns teacher registration at `/register` and the recovery placeholders
 at `/forgot-password` and `/reset-password`.
+
+## School dashboard UI preview
+
+For the screenshot-ready ADMIN-01 UI, run `npm run dev:school-demo` and sign in
+through the real backend as an administrator. This mode displays labeled fictional
+records; ordinary development and production show reporting as unavailable.
+See [ADMIN-01 setup, checks and remaining work](../docs/admin-01-review.md).
 
 ## Authentication contract
 
