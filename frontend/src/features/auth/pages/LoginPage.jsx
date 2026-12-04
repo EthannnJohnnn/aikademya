@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import useAuth from "../hooks/useAuth";
 import { errorMessage } from "../../../lib/apiClient";
 import { emailError } from "../../../lib/validation";
+import { loginDestination } from "../lib/roleAccess";
 
 export default function LoginPage() {
   const { user, initialLoading, sessionError, login } = useAuth();
@@ -17,10 +18,6 @@ export default function LoginPage() {
   const emailInput = useRef(null);
   const passwordInput = useRef(null);
   const requested = location.state?.from;
-  // Only return to routes implemented by this application; never accept an external URL.
-  const canReturn = ["/dashboard", "/account"].includes(requested?.pathname)
-    || /^\/modules(?:\/\d+)?$/.test(requested?.pathname);
-  const destination = canReturn ? `${requested.pathname}${requested.search || ""}${requested.hash || ""}` : "/dashboard";
 
   function handleEmailChange(event) {
     const value = event.target.value;
@@ -46,8 +43,8 @@ export default function LoginPage() {
     }
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
-      navigate(destination, { replace: true });
+      const authenticatedUser = await login({ email: email.trim(), password });
+      navigate(loginDestination(authenticatedUser, requested), { replace: true });
     } catch (error) {
       setServerError(errorMessage(error, "login"));
     } finally {
@@ -57,7 +54,7 @@ export default function LoginPage() {
   }
 
   if (initialLoading) return <p role="status">Checking your session…</p>;
-  if (user) return <Navigate to={destination} replace />;
+  if (user) return <Navigate to={loginDestination(user, requested)} replace />;
 
   return (
     <div className="login-grid">

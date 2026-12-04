@@ -9,6 +9,9 @@ import DashboardLayout from "../layouts/DashboardLayout";
 import DiagnosticQuestionnairePage from "../features/diagnostic/pages/DiagnosticQuestionnairePage";
 import DashboardPage from "../features/auth/pages/DashboardPage";
 import ModulePage from "../features/modules/pages/ModulePage";
+import RoleRoute from "../routes/RoleRoute";
+import AccessDeniedPage from "../features/auth/pages/AccessDeniedPage";
+import { TEACHER, ADMINISTRATOR } from "../features/auth/lib/roleAccess";
 
 export default function App() {
   return (
@@ -42,11 +45,19 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/modules" element={<ModulePage />} />
-          <Route path="/modules/:moduleId" element={<ModulePage />} />
-          <Route path="/account" element={<AccountSettingsPage />} />
-          <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
+          <Route element={<RoleRoute roles={[TEACHER]} />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/modules" element={<ModulePage />} />
+            <Route path="/modules/:moduleId" element={<ModulePage />} />
+            <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
+          </Route>
+          <Route element={<RoleRoute roles={[ADMINISTRATOR]} />}>
+            <Route path="/admin/dashboard" element={<PlaceholderPage title="School Dashboard" />} />
+          </Route>
+          <Route element={<RoleRoute roles={[TEACHER, ADMINISTRATOR]} />}>
+            <Route path="/account" element={<AccountSettingsPage />} />
+          </Route>
+          <Route path="/access-denied" element={<AccessDeniedPage />} />
         </Route>
       </Route>
 
