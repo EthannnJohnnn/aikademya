@@ -38,7 +38,7 @@ public class QuestionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Assessment has questions without prompts or answer choices");
         }
         return questions.stream().map(question -> new QuestionnaireQuestionResponse(
-                question.getQuestionId(), assessmentId, question.getCompetencyId(), question.getPrompt(),
+                question.getQuestionId(), assessmentId, question.getCompetencyId(), question.getQuestionType(), question.getPrompt(),
                 question.getChoices().stream().map(choice -> new QuestionChoiceResponse(
                         choice.getChoiceId(), choice.getLabel(), choice.getPosition())).toList())).toList();
     }
@@ -76,6 +76,11 @@ public class QuestionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment not found"));
         entity.setAssessment(assessment);
         entity.setCompetencyId(request.competencyId());
+        if (request.questionType() != null) {
+            entity.setQuestionType(request.questionType());
+        } else if (entity.getQuestionType() == null) {
+            entity.setQuestionType(QuestionType.STANDARD);
+        }
         if (request.prompt() != null) {
             String prompt = request.prompt().trim();
             List<String> labels = request.choices().stream().map(label -> label.trim()).toList();

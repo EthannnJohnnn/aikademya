@@ -117,6 +117,7 @@ class DiagnosticBackendCrudTest {
         int competency = create("/api/competencies", "{\"name\":\"Classroom practice\"}", "competencyId");
         int firstQuestion = create("/api/questions", "{\"assessmentId\":" + assessment
                 + ",\"competencyId\":" + competency
+                + ",\"questionType\":\"SCENARIO\""
                 + ",\"prompt\":\"How should a teacher check understanding?\",\"choices\":[\"Ask an open question\",\"Continue without checking\"]}", "questionId");
         int firstChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[0].choices[0].choiceId")).intValue();
@@ -133,9 +134,11 @@ class DiagnosticBackendCrudTest {
         mvc.perform(get("/api/assessments/" + assessment + "/questions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].questionId").value(firstQuestion))
+                .andExpect(jsonPath("$[0].questionType").value("SCENARIO"))
                 .andExpect(jsonPath("$[0].prompt").value("How should a teacher check understanding?"))
                 .andExpect(jsonPath("$[0].choices[0].choiceId").value(firstChoice))
-                .andExpect(jsonPath("$[1].questionId").value(secondQuestion));
+                .andExpect(jsonPath("$[1].questionId").value(secondQuestion))
+                .andExpect(jsonPath("$[1].questionType").value("STANDARD"));
 
         mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + firstChoice + "}]}"))
