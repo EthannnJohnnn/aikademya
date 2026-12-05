@@ -118,7 +118,7 @@ class DiagnosticBackendCrudTest {
         int firstQuestion = create("/api/questions", "{\"assessmentId\":" + assessment
                 + ",\"competencyId\":" + competency
                 + ",\"questionType\":\"SCENARIO\""
-                + ",\"prompt\":\"How should a teacher check understanding?\",\"choices\":[\"Ask an open question\",\"Continue without checking\"]}", "questionId");
+                + ",\"prompt\":\"A student used an AI tool to draft an assignment. How should you respond?\",\"choices\":[\"Discuss responsible use and revise together\",\"Accept the draft without review\"]}", "questionId");
         int firstChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[0].choices[0].choiceId")).intValue();
         int secondQuestion = create("/api/questions", "{\"assessmentId\":" + assessment
@@ -135,7 +135,7 @@ class DiagnosticBackendCrudTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].questionId").value(firstQuestion))
                 .andExpect(jsonPath("$[0].questionType").value("SCENARIO"))
-                .andExpect(jsonPath("$[0].prompt").value("How should a teacher check understanding?"))
+                .andExpect(jsonPath("$[0].prompt").value("A student used an AI tool to draft an assignment. How should you respond?"))
                 .andExpect(jsonPath("$[0].choices[0].choiceId").value(firstChoice))
                 .andExpect(jsonPath("$[1].questionId").value(secondQuestion))
                 .andExpect(jsonPath("$[1].questionType").value("STANDARD"));
