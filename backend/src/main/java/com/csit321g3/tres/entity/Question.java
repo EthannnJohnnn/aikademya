@@ -25,6 +25,10 @@ public class Question {
     @Column(name = "prompt", length = 2000)
     private String prompt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "question_type", nullable = false)
+    private QuestionType questionType = QuestionType.STANDARD;
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     @JsonIgnore
@@ -40,6 +44,8 @@ public class Question {
     public void setCompetencyId(Integer value) { this.competencyId = value; }
     public String getPrompt() { return prompt; }
     public void setPrompt(String value) { this.prompt = value; }
+    public QuestionType getQuestionType() { return questionType; }
+    public void setQuestionType(QuestionType value) { this.questionType = value; }
     public List<QuestionChoice> getChoices() { return choices; }
     public void setChoices(List<QuestionChoice> values) {
         choices.clear();
