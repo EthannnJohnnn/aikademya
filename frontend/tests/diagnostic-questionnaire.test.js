@@ -38,6 +38,36 @@ test("question card renders a labeled question and selectable choices", async ()
   }
 });
 
+test("scenario question card presents the situation and response choices", async () => {
+  const { default: ScenarioQuestionCard } = await server.ssrLoadModule("/src/features/diagnostic/components/ScenarioQuestionCard.jsx");
+  const html = renderToStaticMarkup(React.createElement(ScenarioQuestionCard, {
+    question: { questionId: 14, prompt: "A student used an AI tool to draft an assignment.", choices: [
+      { choiceId: 41, label: "Discuss responsible use and revise together" },
+      { choiceId: 42, label: "Accept the draft without review" },
+    ] },
+    selectedChoiceId: 41,
+    onChoiceSelect: () => {},
+  }));
+  for (const expected of ["Scenario question", "Situation", "A student used an AI tool", "Choose your preferred response", "Discuss responsible use", "Accept the draft", 'checked=""']) {
+    assert.ok(html.includes(expected), `Missing ${expected}`);
+  }
+});
+
+test("assessment question renderer selects the scenario card from the API question type", async () => {
+  const { default: AssessmentQuestion } = await server.ssrLoadModule("/src/features/diagnostic/components/AssessmentQuestion.jsx");
+  const html = renderToStaticMarkup(React.createElement(AssessmentQuestion, {
+    question: { questionId: 15, questionType: "SCENARIO", prompt: "A teacher is reviewing AI-generated work.", choices: [
+      { choiceId: 43, label: "Review it with the student" }, { choiceId: 44, label: "Ignore the source" },
+    ] },
+    selectedChoiceId: 44,
+    onChoiceSelect: () => {},
+  }));
+  assert.ok(html.includes("Scenario question"));
+  assert.ok(html.includes("A teacher is reviewing AI-generated work."));
+  assert.ok(html.includes("Ignore the source"));
+  assert.ok(html.includes('checked=""'));
+});
+
 test("diagnostic API calls use the agreed assessment and submission contracts", async () => {
   const calls = [];
   globalThis.fetch = async (url, options) => {
