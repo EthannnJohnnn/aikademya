@@ -2,107 +2,97 @@ package com.csit321g3.tres.service;
 
 import com.csit321g3.tres.dto.ModuleProgressRequest;
 import com.csit321g3.tres.dto.ModuleProgressResponse;
-
-import com.csit321g3.tres.entity.ModuleProgress;
-import com.csit321g3.tres.entity.User;
-import com.csit321g3.tres.entity.LearningModule;
-
-import com.csit321g3.tres.repository.ModuleProgressRepository;
-import com.csit321g3.tres.repository.UserRepository;
-import com.csit321g3.tres.repository.LearningModuleRepository;
-
+import com.csit321g3.tres.entity.*;
+import com.csit321g3.tres.repository.*;
+import java.time.Instant;
+import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 @Service
+@Transactional
 public class ModuleProgressService {
-
     private final ModuleProgressRepository repository;
-    private final UserRepository userRepository;
-    private final LearningModuleRepository moduleRepository;
+    private final UserRepository users;
+    private final LearningModuleRepository modules;
+    private final SchoolAccessService access;
 
-    public ModuleProgressService(
-            ModuleProgressRepository repository,
-            UserRepository userRepository,
-            LearningModuleRepository moduleRepository) {
-
-        this.repository = repository;
-        this.userRepository = userRepository;
-        this.moduleRepository = moduleRepository;
+    public ModuleProgressService(ModuleProgressRepository repository, UserRepository users,
+            LearningModuleRepository modules, SchoolAccessService access) {
+        this.repository = repository; this.users = users; this.modules = modules; this.access = access;
     }
 
-    private ModuleProgressResponse toResponse(ModuleProgress progress) {
-        return new ModuleProgressResponse(
-            progress.getProgressId(),
-            progress.getUser().getUserId(),
-            progress.getModule().getId()
-        );
+    private ModuleProgressResponse toResponse(ModuleProgress row) {
+        return new ModuleProgressResponse(row.getProgressId(), row.getUser().getUserId(),
+            row.getModule().getId(), row.getStatus(), row.getUpdatedAt());
     }
 
-    private ModuleProgress findEntityById(Integer id) {
-        return repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "ModuleProgress not found"
-            ));
+    private ModuleProgress findEntity(Integer id) {
+        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ModuleProgress not found"));
     }
 
-    private void apply(
-            ModuleProgress progress,
-            ModuleProgressRequest request) {
-
-        User user = userRepository.findById(request.userId())
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "User not found"
-            ));
-
-        LearningModule module =
-            moduleRepository.findById(request.moduleId())
-                .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Learning module not found"
-                ));
-
-        progress.setUser(user);
-        progress.setModule(module);
+    private void requireOwnTeacher(Integer userId, Authentication authentication) {
+        User current = access.currentUser(authentication);
+        if (!current.getUserId().equals(userId) || !access.hasRole(current, "Teacher")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
     }
 
-    public List<ModuleProgressResponse> findAll() {
-        return repository.findAll()
-            .stream()
-            .map(this::toResponse)
-            .toList();
+    private void apply(ModuleProgress row, ModuleProgressRequest request) {
+        User user = users.findById(request.userId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        LearningModule module = modules.findById(request.moduleId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning module not found"));
+        boolean differentModule = row.getModule() == null || !row.getModule().getId().equals(module.getId());
+        ProgressStatus next = request.status() != null ? request.status()
+            : differentModule ? ProgressStatus.NOT_STARTED : row.getStatus();
+        if (differentModule || next != row.getStatus()) row.setUpdatedAt(Instant.now());
+        row.setStatus(next); row.setUser(user); row.setModule(module);
     }
 
-    public ModuleProgressResponse findById(Integer id) {
-        return toResponse(findEntityById(id));
+    @Transactional(readOnly = true)
+    public List<ModuleProgressResponse> findAll(Authentication authentication) {
+        User current = access.currentUser(authentication);
+        List<ModuleProgress> visible;
+        if (access.hasRole(current, "Administrator")) {
+            visible = repository.findSchoolTeacherProgress(access.administrator(authentication).getSchool().getSchoolId());
+        } else if (access.hasRole(current, "Teacher")) {
+            visible = repository.findByUserUserId(current.getUserId());
+        } else throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return visible.stream().map(this::toResponse).toList();
     }
 
-    public ModuleProgressResponse create(ModuleProgressRequest request) {
-        ModuleProgress progress = new ModuleProgress();
-
-        apply(progress, request);
-
-        return toResponse(repository.save(progress));
+    @Transactional(readOnly = true)
+    public ModuleProgressResponse findById(Integer id, Authentication authentication) {
+        ModuleProgress row = findEntity(id);
+        User current = access.currentUser(authentication);
+        boolean own = current.getUserId().equals(row.getUser().getUserId()) && access.hasRole(current, "Teacher");
+        boolean schoolTeacher = access.hasRole(current, "Administrator") && current.getSchool() != null
+            && row.getUser().getSchool() != null
+            && current.getSchool().getSchoolId().equals(row.getUser().getSchool().getSchoolId())
+            && access.hasRole(row.getUser(), "Teacher");
+        if (!own && !schoolTeacher) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return toResponse(row);
     }
 
-    public ModuleProgressResponse update(
-            Integer id,
-            ModuleProgressRequest request) {
-
-        ModuleProgress progress = findEntityById(id);
-
-        apply(progress, request);
-
-        return toResponse(repository.save(progress));
+    public ModuleProgressResponse create(ModuleProgressRequest request, Authentication authentication) {
+        requireOwnTeacher(request.userId(), authentication);
+        ModuleProgress row = new ModuleProgress(); apply(row, request);
+        return toResponse(repository.save(row));
     }
 
-    public void delete(Integer id) {
-        ModuleProgress progress = findEntityById(id);
-        repository.delete(progress);
+    public ModuleProgressResponse update(Integer id, ModuleProgressRequest request, Authentication authentication) {
+        requireOwnTeacher(request.userId(), authentication);
+        ModuleProgress row = findEntity(id);
+        if (!row.getUser().getUserId().equals(request.userId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        apply(row, request);
+        return toResponse(repository.save(row));
+    }
+
+    public void delete(Integer id, Authentication authentication) {
+        ModuleProgress row = findEntity(id);
+        requireOwnTeacher(row.getUser().getUserId(), authentication);
+        repository.delete(row);
     }
 }

@@ -32,7 +32,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 | `/dashboard` | `Teacher` | Minimal teacher welcome page |
 | `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
-| `/admin/dashboard` | `Administrator` | Placeholder for ADMIN-01 |
+| `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |
 | `/account` | Either role | Existing account page; account API remains pending |
 | `/access-denied` | Any authenticated session | Recovery guidance and logout |
 
@@ -47,6 +47,13 @@ See [AUTH-03 verification and handoff](../docs/auth-03-review.md).
 
 Cayl owns teacher registration at `/register` and the recovery placeholders
 at `/forgot-password` and `/reset-password`.
+
+## School dashboard UI preview
+
+For the screenshot-ready ADMIN-01 UI, run `npm run dev:school-demo` and sign in
+through the real backend as an administrator. This mode displays labeled fictional
+records; ordinary development and production use the persisted reporting API.
+See [ADMIN-01 setup, checks and remaining work](../docs/admin-01-review.md).
 
 ## Authentication contract
 
@@ -83,8 +90,10 @@ Requests use `credentials: "include"`. Auth CORS accepts the explicitly configur
 `aikademya.auth.allowed-origins`, defaulting to localhost and 127.0.0.1 on port 5173.
 Use the same hostname for frontend and backend (for example, both `localhost`)
 so SameSite cookies work; mixing localhost and 127.0.0.1 is cross-site.
-The security filter chain covers `/api/auth/**` only. Existing CRUD endpoint
-authorization is unchanged and remains separate required work before deployment.
+The security filter chain covers authentication, school reporting and module progress.
+Unscoped user/user-role/role/school management CRUD routes are blocked; registration
+still uses its dedicated endpoint. Other CRUD authorization remains separate work.
+See [ADMIN-01 contract](../docs/admin-01-contract.md) for access and compatibility details.
 
 Unavailable backend/account requests show readable errors. No mock sessions or
 localStorage tokens/passwords are used.
@@ -109,7 +118,7 @@ Login currently supports BCrypt's 72-byte password limit.
 For browser verification, run from `backend/`:
 
 ```powershell
-.\mvnw.cmd spring-boot:test-run "-Dspring-boot.test-run.main-class=com.csit321g3.tres.AuthBrowserApplication"
+.\mvnw.cmd spring-boot:test-run "-Dspring-boot.run.main-class=com.csit321g3.tres.AuthBrowserApplication"
 ```
 
 This test-classpath-only entry point starts the real backend on loopback port 8080,

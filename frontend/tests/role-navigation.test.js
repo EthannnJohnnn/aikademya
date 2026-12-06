@@ -51,9 +51,9 @@ test("login returns only to a permitted local route and otherwise uses the role 
 
 test("direct routes render the permitted page and deny the opposite role", () => {
   assert.match(render("/dashboard", teacher), /Welcome, teacher@example.com/);
-  assert.match(render("/admin/dashboard", admin), /This feature is under development/);
+  assert.match(render("/admin/dashboard", admin), /Loading your school overview/);
   assert.match(render("/admin/dashboard", teacher), /Access denied/);
-  assert.doesNotMatch(render("/admin/dashboard", teacher), /This feature is under development/);
+  assert.doesNotMatch(render("/admin/dashboard", teacher), /Loading your school overview/);
   assert.match(render("/dashboard", admin), /Access denied/);
   assert.match(render("/diagnostic", admin), /Access denied/);
   assert.match(render("/modules", admin), /Access denied/);
@@ -62,7 +62,7 @@ test("direct routes render the permitted page and deny the opposite role", () =>
   assert.match(render("/modules/7", teacher), /Back to module catalog/);
   assert.doesNotMatch(render("/dashboard", admin), /Your learning journey/);
   assert.match(render("/dashboard", both), /Your learning journey/);
-  assert.match(render("/admin/dashboard", both), /This feature is under development/);
+  assert.match(render("/admin/dashboard", both), /Loading your school overview/);
 });
 
 test("navigation hides inaccessible links and missing roles cannot open account or learning pages", () => {

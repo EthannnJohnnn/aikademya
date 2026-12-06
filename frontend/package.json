@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:school-demo": "vite --mode school-demo",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "oxlint src"
