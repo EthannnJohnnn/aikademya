@@ -40,13 +40,21 @@ public class AuthSecurityConfig {
         cors.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/auth/**", cors);
+        source.registerCorsConfiguration("/api/school-dashboard/**", cors);
+        CorsConfiguration progressCors = new CorsConfiguration(cors);
+        progressCors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        source.registerCorsConfiguration("/api/module-progress/**", progressCors);
 
-        // Scope this slice to authentication. Legacy CRUD authorization is separate work.
-        http.securityMatcher("/api/auth/**")
+        // SchoolAccessService verifies current database roles and school assignments.
+        // Unscoped identity CRUD must not let callers rewrite the roles/school used below.
+        // Provision assignments through trusted database administration until a management flow exists.
+        http.securityMatcher("/api/auth/**", "/api/school-dashboard/**", "/api/module-progress/**",
+                "/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**")
             .cors(config -> config.configurationSource(source))
             .csrf(config -> config.csrfTokenRepository(csrfTokens))
             .securityContext(config -> config.securityContextRepository(contexts))
             .authorizeHttpRequests(config -> config
+                .requestMatchers("/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**").denyAll()
                 .requestMatchers("/api/auth/csrf", "/api/auth/login").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/register").permitAll()
                 .anyRequest().authenticated())

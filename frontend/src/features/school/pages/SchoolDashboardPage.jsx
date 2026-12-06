@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import SchoolOverview from "../components/SchoolOverview";
+import { getSchoolDashboard, dashboardError } from "../api/schoolDashboardApi";
 import "./school-dashboard.css";
 
 const demoEnabled = import.meta.env.DEV && import.meta.env.MODE === "school-demo";
@@ -21,7 +22,7 @@ export function SchoolDashboardHeader({ schoolName = "Your school", preview = fa
   );
 }
 
-export function DashboardMessage({ kind = "unavailable", onRetry }) {
+export function DashboardMessage({ kind = "loading", onRetry, error }) {
   const messages = {
     unavailable: ["Your school overview is on its way", "School reporting is not connected yet. Teacher records and learning progress will appear here once it is available."],
     empty: ["Your school’s learning journey starts here", "There are no teachers to display yet. Assigned teachers will appear here when school data is available."],
@@ -32,7 +33,7 @@ export function DashboardMessage({ kind = "unavailable", onRetry }) {
   return (
     <section className="school-state" role={kind === "error" ? "alert" : "status"} aria-busy={kind === "loading"}>
       <span className="school-state-symbol" aria-hidden="true">{kind === "error" ? "!" : kind === "loading" ? "…" : "◇"}</span>
-      <h2>{title}</h2><p>{description}</p>
+      <h2>{title}</h2><p>{kind === "error" && error ? error : description}</p>
       {kind === "error" && onRetry && <button className="primary-button" onClick={onRetry}>Try again</button>}
     </section>
   );
@@ -41,18 +42,20 @@ export function DashboardMessage({ kind = "unavailable", onRetry }) {
 export default function SchoolDashboardPage() {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const requested = params.get("preview") || "populated";
   const preview = ["populated", "empty", "loading", "error"].includes(requested) ? requested : "populated";
 
   useEffect(() => {
-    if (!demoEnabled) return;
     let active = true;
-    import("../demo/schoolDashboardDemo.js")
-      .then(module => { if (active) { setData(module.schoolDashboardDemo); setLoadFailed(false); } })
-      .catch(() => { if (active) setLoadFailed(true); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    const request = demoEnabled
+      ? import("../demo/schoolDashboardDemo.js").then(module => module.schoolDashboardDemo)
+      : getSchoolDashboard({ signal: controller.signal });
+    request.then(value => { if (active) { setData(value); setError(""); } })
+      .catch(failure => { if (active && failure.name !== "AbortError") { setData(null); setError(dashboardError(failure)); } });
+    return () => { active = false; controller.abort(); };
   }, [attempt]);
 
   function selectPreview(value) {
@@ -61,16 +64,18 @@ export default function SchoolDashboardPage() {
     setParams(next, { replace: true });
   }
   function retry() {
-    setLoadFailed(false);
+    setError("");
+    setData(null);
     setAttempt(value => value + 1);
-    selectPreview("populated");
+    if (demoEnabled) selectPreview("populated");
   }
-  const state = !demoEnabled ? "unavailable" : loadFailed ? "error" : !data ? "loading" : preview;
+  const state = error ? "error" : !data ? "loading" : demoEnabled ? preview : data.teachers.length ? "populated" : "empty";
   return (
     <div className="school-dashboard">
-      <SchoolDashboardHeader schoolName={demoEnabled ? data?.schoolName : undefined} preview={demoEnabled} />
+      <SchoolDashboardHeader schoolName={data?.schoolName} preview={demoEnabled} />
       {demoEnabled && <div className="school-demo-notice"><span><strong>UI preview</strong> · Fictional sample data, not live school records.</span><span className="school-demo-tag">SAMPLE DATA</span></div>}
-      {state === "populated" ? <SchoolOverview data={data} /> : <DashboardMessage kind={state} onRetry={retry} />}
+      {state === "populated" ? <SchoolOverview data={data} preview={demoEnabled} /> : <DashboardMessage kind={state} onRetry={retry} error={error} />}
+      {!demoEnabled && data && <button className="secondary-button" onClick={retry}>Refresh overview</button>}
       {demoEnabled && <details className="school-preview-controls"><summary>Preview states</summary><label>Display state<select value={preview} onChange={event => selectPreview(event.target.value)}><option value="populated">Populated dashboard</option><option value="empty">No teachers</option><option value="loading">Loading</option><option value="error">Request error</option></select></label><p>Development-only controls for reviewing UI states. Authentication still uses the real backend.</p></details>}
     </div>
   );

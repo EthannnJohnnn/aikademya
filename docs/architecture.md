@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository, updated for AUTH-03 on 2026-11-30, and the boundaries contributors
+This describes the repository, updated for ADMIN-01 on 2026-12-05, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -89,9 +89,9 @@ Public routes currently include `/login`, `/register`, `/forgot-password` and
 `/reset-password`. Registration creates a teacher account; recovery routes remain placeholders. `/account` is
 protected in the frontend for `Teacher` or `Administrator`. `/dashboard` and
 `/diagnostic`, `/modules`, and `/modules/:moduleId` require `Teacher`; `/admin/dashboard` requires `Administrator` and
-shows the ADMIN-01 school dashboard availability state. A development-only
-`school-demo` mode provides explicitly fictional dashboard previews; persisted
-school reporting and server-side school scoping remain pending. See
+shows persisted ADMIN-01 school reporting through `/api/school-dashboard`.
+The server derives the school from the current administrator assignment. A
+development-only `school-demo` mode remains separate from live reporting. See
 [ADMIN-01 UI handoff](admin-01-review.md). Both-role users can access both areas and default
 to the administrator destination. Missing or unsupported roles receive access
 denied with logout available. Exact role names and permitted return URLs are
@@ -180,8 +180,9 @@ Current integration details:
   Its repository uses `existsByCompetencyId`. Converting it requires coordinated changes.
 - CompetencyScore links DiagnosticResult and Competency. It has `scoreId`, `resultId`
   and `competencyId`, with no numeric score value.
-- ModuleProgress currently links a user and learning module; it has no completion
-  percentage or status field.
+- ModuleProgress links a user and learning module with nullable persisted status
+  and updatedAt fields. Null legacy status means NOT_STARTED; completion is never
+  inferred from the link alone. See [ADMIN-01 contract](admin-01-contract.md).
 - UserRole prevents duplicate user/role pairs. Competency deletion guards referenced
   scores/questions; diagnostic-result deletion guards pathways and competency scores.
   Verify the specific service rather than assuming every resource has deletion protection.
@@ -211,8 +212,13 @@ localStorage. Spring Security handles session persistence, CSRF and explicit cre
 CORS for `/api/auth/**`. Login checks BCrypt hashes, rotates the session ID and CSRF
 token, and returns 204. `/me` returns identity/roles from the database; logout invalidates
 the session. Session cookies are HttpOnly and SameSite=Lax; deployment must use HTTPS
-and Secure cookies. Legacy CRUD authorization is unchanged, not secured by this slice.
+and Secure cookies. Unrelated legacy CRUD authorization is not covered by this slice.
 Frontend guards only control navigation; clients must never assign their own roles.
+ADMIN-01 also protects `/api/school-dashboard/**` and `/api/module-progress/**`.
+The unscoped user/user-role/role/school CRUD HTTP routes are blocked so callers
+cannot rewrite school/role authorization facts. Other legacy CRUD access remains
+separate work. The reporting/progress policies and compatibility details are in
+[ADMIN-01 contract](admin-01-contract.md).
 
 `users.password_hash` is nullable for compatibility with existing rows and excluded from
 JSON. User CRUD request/response contracts are unchanged. Existing users without hashes

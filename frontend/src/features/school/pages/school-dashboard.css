@@ -43,7 +43,7 @@
 .school-table td:last-child { padding-right: 24px; }
 .school-table tbody tr:last-child td, .school-table tbody tr:last-child th { border-bottom: 0; }
 .school-person { display: flex; align-items: center; gap: 10px; }
-.school-person strong { display: block; font-size: 12px; font-weight: 600; }
+.school-person strong { display: block; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; max-width: 220px; }
 .school-person div > span { display: block; margin-top: 4px; font-size: 10px; font-weight: 400; color: var(--school-muted); }
 .school-avatar { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #edf1fc; color: #3157cc; font-size: 10px; font-weight: 650; }
 .school-progress-label { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; margin-bottom: 7px; color: var(--school-muted); }

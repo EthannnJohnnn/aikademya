@@ -11,6 +11,7 @@ const { schoolSummary, completion, progressStatus, visibleTeachers } = await ser
 const { schoolDashboardDemo } = await server.ssrLoadModule("/src/features/school/demo/schoolDashboardDemo.js");
 const { default: SchoolOverview } = await server.ssrLoadModule("/src/features/school/components/SchoolOverview.jsx");
 const { default: SchoolDashboardPage, DashboardMessage } = await server.ssrLoadModule("/src/features/school/pages/SchoolDashboardPage.jsx");
+const { getSchoolDashboard, validateSchoolDashboard, dashboardError } = await server.ssrLoadModule("/src/features/school/api/schoolDashboardApi.js");
 
 test("school metrics reconcile with the sample teacher records", () => {
   assert.deepEqual(schoolSummary(schoolDashboardDemo.teachers), {
@@ -19,6 +20,7 @@ test("school metrics reconcile with the sample teacher records", () => {
   assert.deepEqual(schoolSummary([]), { total: 0, started: 0, completed: 0, notStarted: 0, inProgress: 0, average: 0 });
   assert.equal(completion({ completed: 0, total: 0 }), 0);
   assert.equal(progressStatus({ completed: 0, total: 0 }), "Not started");
+  assert.equal(progressStatus({ completed: 0, started: 1, total: 3 }), "In progress");
 });
 
 test("search and status filters combine without changing school-wide metrics or source records", () => {
@@ -35,7 +37,7 @@ test("search and status filters combine without changing school-wide metrics or 
 });
 
 test("overview renders accessible progress, status labels, filters and teacher detail controls", () => {
-  const html = renderToStaticMarkup(React.createElement(SchoolOverview, { data: schoolDashboardDemo }));
+  const html = renderToStaticMarkup(React.createElement(SchoolOverview, { data: schoolDashboardDemo, preview: true }));
   for (const expected of ["54%", "Teacher progress", "Learning at a glance", 'type="search"', "All statuses", "Highest progress", 'scope="col"', 'scope="row"', 'aria-label="Andrea Santos module completion"', 'aria-label="View progress for Andrea Santos"', 'aria-expanded="false"', "Not started", "Completed", "Sample snapshot"]) {
     assert.ok(html.includes(expected), `Missing ${expected}`);
   }
@@ -44,8 +46,59 @@ test("overview renders accessible progress, status labels, filters and teacher d
 
 test("default mode never renders fictional school data even with a preview URL", () => {
   const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ["/admin/dashboard?preview=populated"] }, React.createElement(SchoolDashboardPage)));
-  assert.match(html, /School reporting is not connected yet/);
+  assert.match(html, /Loading your school overview/);
   assert.doesNotMatch(html, /Andrea Santos|Mapag-asa Demo School|Preview states/);
+});
+
+const liveData = {
+  schoolId: 1, schoolName: "Test school", generatedAt: "2026-12-05T00:00:00Z",
+  teachers: [{ id: 1, email: "test@example.com", total: 3, started: 1, completed: 0, lastUpdated: null }],
+};
+
+test("dashboard API uses credentialed reads, preserves cancellation and accepts real empty results", async () => {
+  const original = globalThis.fetch;
+  const controller = new AbortController();
+  try {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(new URL(url).pathname, "/api/school-dashboard");
+      assert.equal(new URL(url).search, "");
+      assert.equal(options.credentials, "include");
+      assert.equal(options.signal, controller.signal);
+      return new Response(JSON.stringify({ ...liveData, teachers: [] }), { status: 200 });
+    };
+    assert.deepEqual((await getSchoolDashboard({ signal: controller.signal })).teachers, []);
+    globalThis.fetch = async () => { throw new DOMException("Aborted", "AbortError"); };
+    await assert.rejects(getSchoolDashboard({ signal: controller.signal }), { name: "AbortError" });
+  } finally { globalThis.fetch = original; }
+});
+
+test("invalid counts and server failures cannot turn into successful school data", async () => {
+  for (const data of [null, {}, { ...liveData, teachers: [null] },
+    { ...liveData, teachers: [{ ...liveData.teachers[0], completed: 4 }] },
+    { ...liveData, teachers: [{ ...liveData.teachers[0], total: -1 }] }]) {
+    assert.throws(() => validateSchoolDashboard(data), { code: "INVALID_RESPONSE" });
+  }
+  const original = globalThis.fetch;
+  try {
+    for (const status of [401, 403, 500]) {
+      globalThis.fetch = async () => new Response("private server details", { status });
+      await assert.rejects(getSchoolDashboard(), error => {
+        assert.equal(error.status, status);
+        assert.doesNotMatch(dashboardError(error), /private server details/);
+        return true;
+      });
+    }
+  } finally { globalThis.fetch = original; }
+  assert.match(dashboardError({ status: 401 }), /session has expired/);
+  assert.match(dashboardError({ status: 403 }), /school assignment/);
+});
+
+test("live rendering uses persisted identity and in-progress state without sample labels", () => {
+  const data = validateSchoolDashboard(liveData);
+  const html = renderToStaticMarkup(React.createElement(SchoolOverview, { data }));
+  assert.match(html, /test@example.com/);
+  assert.match(html, /In progress/);
+  assert.doesNotMatch(html, /Fictional|Sample snapshot|Invalid Date/);
 });
 
 test("loading, empty and failure states are explicit and retry is available", () => {

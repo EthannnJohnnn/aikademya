@@ -8,6 +8,8 @@ public record ModuleProgressRequest(
     Integer userId,
 
     @NotNull(message = "Module ID is required")
-    Long moduleId
+    Long moduleId,
+
+    com.csit321g3.tres.entity.ProgressStatus status
 
 ) {}

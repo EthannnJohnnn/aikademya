@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/api/module-progress")
@@ -22,33 +23,33 @@ public class ModuleProgressController {
     }
 
     @GetMapping
-    public List<ModuleProgressResponse> getAll() {
-        return service.findAll();
+    public List<ModuleProgressResponse> getAll(Authentication authentication) {
+        return service.findAll(authentication);
     }
 
     @GetMapping("/{id}")
     public ModuleProgressResponse getById(
-            @PathVariable Integer id) {
-        return service.findById(id);
+            @PathVariable Integer id, Authentication authentication) {
+        return service.findById(id, authentication);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ModuleProgressResponse create(
-            @Valid @RequestBody ModuleProgressRequest request) {
-        return service.create(request);
+            @Valid @RequestBody ModuleProgressRequest request, Authentication authentication) {
+        return service.create(request, authentication);
     }
 
     @PutMapping("/{id}")
     public ModuleProgressResponse update(
             @PathVariable Integer id,
-            @Valid @RequestBody ModuleProgressRequest request) {
-        return service.update(id, request);
+            @Valid @RequestBody ModuleProgressRequest request, Authentication authentication) {
+        return service.update(id, request, authentication);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Integer id) {
-        service.delete(id);
+    public void delete(@PathVariable Integer id, Authentication authentication) {
+        service.delete(id, authentication);
     }
 }

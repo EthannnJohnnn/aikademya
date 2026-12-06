@@ -1,11 +1,11 @@
-// Presentation rules for the UI prototype, pending agreement with PROG-01.
+// See docs/admin-01-contract.md for persisted progress definitions.
 export function completion(teacher) {
   return teacher.total > 0 ? Math.round(teacher.completed / teacher.total * 100) : 0;
 }
 
 export function progressStatus(teacher) {
   if (teacher.total > 0 && teacher.completed >= teacher.total) return "Completed";
-  return teacher.completed > 0 ? "In progress" : "Not started";
+  return (teacher.started ?? teacher.completed) > 0 ? "In progress" : "Not started";
 }
 
 export function schoolSummary(teachers) {
