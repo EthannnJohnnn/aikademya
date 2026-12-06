@@ -26,7 +26,7 @@ public class Question {
     private String prompt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "question_type", nullable = false)
+    @Column(name = "question_type")
     private QuestionType questionType = QuestionType.STANDARD;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -44,7 +44,7 @@ public class Question {
     public void setCompetencyId(Integer value) { this.competencyId = value; }
     public String getPrompt() { return prompt; }
     public void setPrompt(String value) { this.prompt = value; }
-    public QuestionType getQuestionType() { return questionType; }
+    public QuestionType getQuestionType() { return questionType == null ? QuestionType.STANDARD : questionType; }
     public void setQuestionType(QuestionType value) { this.questionType = value; }
     public List<QuestionChoice> getChoices() { return choices; }
     public void setChoices(List<QuestionChoice> values) {

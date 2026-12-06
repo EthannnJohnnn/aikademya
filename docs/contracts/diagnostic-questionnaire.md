@@ -165,10 +165,11 @@ Example scenario question returned by
 `questionType` field with values `STANDARD` or `SCENARIO`. The response
 submission format remains `{ "questionId": 14, "choiceId": 41 }`; the backend
 persists that selected choice against its scenario question and competency.
-Adding the non-null `questions.question_type` string column requires existing
-rows to receive the `STANDARD` value when applying a production migration. The
-repository uses Hibernate schema update locally and does not provide production
-migrations.
+The nullable `questions.question_type` string column allows Hibernate to add it
+to an existing database without failing on legacy rows. On startup, the backend
+backfills null values to `STANDARD`; entity reads also treat a legacy null as
+`STANDARD` during that transition. The repository uses Hibernate schema update
+locally and does not provide production migrations.
 
 **Evaluation limitation:** stored scenario answers retain their question,
 competency, and selected choice, so a later evaluator can inspect them. The
