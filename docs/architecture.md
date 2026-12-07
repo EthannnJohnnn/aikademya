@@ -101,8 +101,9 @@ See [frontend/README.md](../frontend/README.md) for setup, routing and session c
 
 PROG-02 adds a Teacher-only `/certificates` UI foundation with an explicit
 unavailable state. It does not call legacy certificate CRUD, evaluate eligibility,
-issue awards or download PDFs. Existing certificate API authorization remains
-unfinished. See [PROG-02 checkpoint and decisions](prog-02-checkpoint.md).
+issue awards or download PDFs. The legacy `/api/certificates/**` CRUD routes are
+denied through HTTP because they accept caller-chosen owners/codes. A secure
+issuance contract is still pending. See [PROG-02 checkpoint and decisions](prog-02-checkpoint.md).
 
 ## Backend responsibilities
 

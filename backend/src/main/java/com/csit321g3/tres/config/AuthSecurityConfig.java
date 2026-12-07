@@ -49,11 +49,14 @@ public class AuthSecurityConfig {
         // Unscoped identity CRUD must not let callers rewrite the roles/school used below.
         // Provision assignments through trusted database administration until a management flow exists.
         http.securityMatcher("/api/auth/**", "/api/school-dashboard/**", "/api/module-progress/**",
-                "/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**")
+                "/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**", "/api/certificates/**")
             .cors(config -> config.configurationSource(source))
             .csrf(config -> config.csrfTokenRepository(csrfTokens))
             .securityContext(config -> config.securityContextRepository(contexts))
             .authorizeHttpRequests(config -> config
+                // Legacy CRUD accepts caller-chosen owners/codes without award checks.
+                // Certificate issuance must use an owner-scoped, validated flow.
+                .requestMatchers("/api/certificates/**").denyAll()
                 .requestMatchers("/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**").denyAll()
                 .requestMatchers("/api/auth/csrf", "/api/auth/login").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/register").permitAll()

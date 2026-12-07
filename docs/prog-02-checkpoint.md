@@ -99,3 +99,20 @@ eligibility or legacy certificate API security.
 Local commit title: `feat(certificate): add protected certificate page foundation`
 PR reference when ready: `Refs #34`. No push, PR, merge or external task update
 is authorized or performed by this checkpoint.
+
+## Follow-up: legacy certificate access restriction
+
+On 7 December 2026 the user authorized continuing with local commits.
+Before adding an issuance policy, `/api/certificates` and its child routes are
+now denied through Spring Security. The old unscoped CRUD accepted arbitrary
+owner IDs and verification codes; it cannot safely be the issuance entry point.
+This intentionally removes HTTP access for all roles, including Administrator,
+until an owner-scoped award flow is implemented. No records are deleted or
+changed. The controllers/services remain available internally but are not a
+supported browser/API certificate workflow.
+
+Verification: `.\mvnw.cmd "-Dtest=CertificateLegacyAccessTest" test` in backend
+passed (1 test, isolated H2). Anonymous reads return 401; authenticated Teacher
+and Administrator reads/writes return 403, including mutations with valid CSRF.
+No eligibility rules, certificate issuance or PDF functionality are claimed by
+this security fix. The award-unit/recipient decisions above are still pending.
