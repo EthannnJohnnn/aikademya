@@ -1,0 +1,20 @@
+.teacher-progress { display: grid; gap: 24px; }
+.teacher-progress header h2 { font-size: 1.1rem; }
+.progress-summary progress { width: 100%; height: 16px; accent-color: #3157cc; }
+.progress-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.progress-counts div { padding: 16px; background: #f6f8fc; border-radius: 12px; }
+.progress-counts dt { color: #475569; }
+.progress-counts dd { margin: 8px 0 0; font-size: 1.8rem; font-weight: 700; }
+.progress-modules { list-style: none; padding: 0; display: grid; gap: 16px; }
+.progress-module-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.progress-module-heading h3 { margin: 0; overflow-wrap: anywhere; }
+.progress-status { border-radius: 20px; padding: 6px 12px; font-size: .875rem; font-weight: 600; }
+.progress-status-not_started { color: #475569; background: #f1f5f9; }
+.progress-status-in_progress { color: #1e40af; background: #eff6ff; }
+.progress-status-completed { color: #166534; background: #f0fdf4; }
+.teacher-progress > button { justify-self: start; }
+@media (max-width: 540px) {
+  .progress-counts { grid-template-columns: 1fr; gap: 8px; }
+  .progress-counts div { display: flex; justify-content: space-between; align-items: center; }
+  .progress-counts dd { margin: 0; }
+}

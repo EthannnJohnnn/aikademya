@@ -29,7 +29,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 
 | Route | Permitted roles | Status |
 | --- | --- | --- |
-| `/dashboard` | `Teacher` | Minimal teacher welcome page |
+| `/dashboard` | `Teacher` | Persisted own-module progress, completion summary and module links |
 | `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
 | `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |
