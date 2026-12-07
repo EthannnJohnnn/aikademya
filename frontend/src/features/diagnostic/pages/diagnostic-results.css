@@ -1,0 +1,15 @@
+.diagnostic-results-page { max-width: 900px; margin: 0 auto; }
+.diagnostic-results-page > h1 { margin: 14px 0 24px; font-size: clamp(28px, 4vw, 36px); letter-spacing: -1px; }
+.diagnostic-results-summary { margin-bottom: 28px; }
+.diagnostic-results-summary > p { margin-top: 0; }
+.diagnostic-overall-score { display: flex; align-items: baseline; gap: 12px; font-size: clamp(30px, 5vw, 42px); font-weight: 700; }
+.diagnostic-overall-score span { color: #526078; font-size: 14px; font-weight: 500; }
+.diagnostic-competency-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.competency-result { border-top: 4px solid #8299dc; }
+.competency-result--improvement { border-top-color: #b33a3a; }
+.competency-result--developing { border-top-color: #a56a00; }
+.competency-result--strength { border-top-color: #23734d; }
+.competency-result h3 { margin-top: 0; }
+.competency-result-score { margin: 0; font-size: 24px; font-weight: 700; }
+.diagnostic-results-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.diagnostic-results-actions a { display: inline-flex; align-items: center; text-decoration: none; }

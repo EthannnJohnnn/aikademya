@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import useAuth from "../../auth/hooks/useAuth";
 import AssessmentQuestion from "../components/AssessmentQuestion";
-import { createAttempt, getAssessments, getQuestions, submitResponses } from "../api/diagnosticApi";
+import { createAttempt, createDiagnosticResult, getAssessments, getQuestions, submitResponses } from "../api/diagnosticApi";
 import { answeredCount, isComplete, progressPercent, responsePayload } from "../lib/questionnaireState";
 
 function diagnosticErrorMessage(error) {
@@ -14,6 +15,7 @@ function diagnosticErrorMessage(error) {
 
 export default function DiagnosticQuestionnairePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [assessments, setAssessments] = useState([]);
   const [loadingAssessments, setLoadingAssessments] = useState(true);
   const [selectedAssessmentId, setSelectedAssessmentId] = useState("");
@@ -22,7 +24,6 @@ export default function DiagnosticQuestionnairePage() {
   const [answers, setAnswers] = useState({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [pending, setPending] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -52,7 +53,6 @@ export default function DiagnosticQuestionnairePage() {
       setQuestions(items);
       setAnswers({});
       setCurrentIndex(0);
-      setSubmitted(false);
     } catch (failure) {
       setError(`${diagnosticErrorMessage(failure)} The questionnaire could not be started.`);
     } finally {
@@ -72,7 +72,9 @@ export default function DiagnosticQuestionnairePage() {
     setError("");
     try {
       await submitResponses(attemptId, responsePayload(questions, answers));
-      setSubmitted(true);
+      const result = await createDiagnosticResult(attemptId);
+      if (result?.resultId == null) throw new Error("The backend did not return a diagnostic result.");
+      navigate(`/diagnostic/results/${result.resultId}`);
     } catch (failure) {
       setError(`${diagnosticErrorMessage(failure)} Your answers are still here; you can try again.`);
     } finally {
@@ -91,13 +93,7 @@ export default function DiagnosticQuestionnairePage() {
 
       {error && <div className="message message-error" role="alert">{error}</div>}
 
-      {submitted ? (
-        <div className="questionnaire-confirmation" role="status">
-          <span className="confirmation-icon" aria-hidden="true">✓</span>
-          <h2>Responses submitted</h2>
-          <p>Your diagnostic answers have been recorded.</p>
-        </div>
-      ) : questions.length === 0 ? (
+      {questions.length === 0 ? (
         <form className="assessment-picker" onSubmit={startAssessment}>
           <label className="form-field" htmlFor="diagnostic-assessment">
             Choose an assessment
