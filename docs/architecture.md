@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository, updated for ADMIN-01 on 2026-12-05, and the boundaries contributors
+This describes the repository, updated for the PROG-01 dashboard on 2026-12-07, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -98,6 +98,13 @@ denied with logout available. Exact role names and permitted return URLs are
 centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath
 the existing session guard. Backend permission enforcement remains separate.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
+
+The teacher `/dashboard` reads `GET /api/module-progress/mine`, scoped to the
+current database user with a Teacher role (including users with both roles).
+It displays distinct tracked module statuses and rounded completed/total progress,
+with links to existing module details. It reuses ADMIN-01 persistence without a
+schema change. Lesson/activity completion producers remain a learning-feature
+dependency; see the [PROG-01 contract](prog-01-contract.md).
 
 ## Backend responsibilities
 

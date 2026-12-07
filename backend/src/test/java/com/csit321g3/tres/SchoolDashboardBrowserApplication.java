@@ -13,7 +13,7 @@ public class SchoolDashboardBrowserApplication {
             "--spring.datasource.url=jdbc:h2:mem:school-browser;DB_CLOSE_DELAY=-1",
             "--spring.jpa.hibernate.ddl-auto=create-drop", "--spring.jpa.show-sql=false",
             "--server.address=127.0.0.1", "--server.port=8081", "--spring.h2.console.enabled=false",
-            "--aikademya.auth.allowed-origins=http://localhost:5174");
+            "--aikademya.auth.allowed-origins=http://localhost:5174,http://127.0.0.1:5174");
         var roles = context.getBean(RoleRepository.class);
         Role teacher = roles.findFirstByRoleNameIgnoreCaseOrderByRoleIdAsc(Role.TEACHER).orElseThrow();
         Role admin = new Role(); admin.setRoleName("Administrator"); roles.save(admin);
