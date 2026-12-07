@@ -1,6 +1,8 @@
 package com.csit321g3.tres;
 
 import com.jayway.jsonpath.JsonPath;
+import com.csit321g3.tres.repository.QuestionChoiceRepository;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class DiagnosticBackendCrudTest {
     @Autowired WebApplicationContext context;
+    @Autowired QuestionChoiceRepository choiceRepository;
     MockMvc mvc;
 
     @BeforeEach
@@ -123,7 +126,7 @@ class DiagnosticBackendCrudTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[0].choices[0].choiceId")).intValue();
         int secondQuestion = create("/api/questions", "{\"assessmentId\":" + assessment
                 + ",\"competencyId\":" + competency
-                + ",\"prompt\":\"What is a useful next step?\",\"choices\":[\"Review learner work\",\"Skip the feedback\"]}", "questionId");
+                + ",\"prompt\":\"What is a useful next step?\",\"choices\":[\"Review learner work\",\"Skip the feedback\"],\"choicePoints\":[0,5]}", "questionId");
         int secondChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[1].choices[0].choiceId")).intValue();
         int secondAlternativeChoice = ((Number) JsonPath.read(mvc.perform(get("/api/assessments/" + assessment + "/questions"))
@@ -138,7 +141,11 @@ class DiagnosticBackendCrudTest {
                 .andExpect(jsonPath("$[0].prompt").value("A student used an AI tool to draft an assignment. How should you respond?"))
                 .andExpect(jsonPath("$[0].choices[0].choiceId").value(firstChoice))
                 .andExpect(jsonPath("$[1].questionId").value(secondQuestion))
-                .andExpect(jsonPath("$[1].questionType").value("STANDARD"));
+                .andExpect(jsonPath("$[1].questionType").value("STANDARD"))
+                .andExpect(jsonPath("$[1].choices[0].rubricPoints").doesNotExist());
+        org.junit.jupiter.api.Assertions.assertEquals(0,
+                choiceRepository.findByQuestion_QuestionIdOrderByPositionAsc(secondQuestion).get(1)
+                        .getRubricPoints().compareTo(BigDecimal.valueOf(5)));
 
         mvc.perform(post("/api/assessment-attempts/" + attempt + "/responses").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"responses\":[{\"questionId\":" + firstQuestion + ",\"choiceId\":" + firstChoice + "}]}"))

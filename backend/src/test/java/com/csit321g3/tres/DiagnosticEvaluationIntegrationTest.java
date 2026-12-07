@@ -1,0 +1,210 @@
+package com.csit321g3.tres;
+
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.csit321g3.tres.entity.Assessment;
+import com.csit321g3.tres.entity.AssessmentAttempt;
+import com.csit321g3.tres.entity.Competency;
+import com.csit321g3.tres.entity.Question;
+import com.csit321g3.tres.entity.QuestionChoice;
+import com.csit321g3.tres.entity.QuestionType;
+import com.csit321g3.tres.entity.Response;
+import com.csit321g3.tres.entity.User;
+import com.csit321g3.tres.repository.AssessmentAttemptRepository;
+import com.csit321g3.tres.repository.AssessmentRepository;
+import com.csit321g3.tres.repository.CompetencyRepository;
+import com.csit321g3.tres.repository.QuestionRepository;
+import com.csit321g3.tres.repository.ResponseRepository;
+import com.csit321g3.tres.repository.UserRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import com.jayway.jsonpath.JsonPath;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:diagnostic-evaluation-tests;DB_CLOSE_DELAY=-1",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.jpa.show-sql=false"
+})
+class DiagnosticEvaluationIntegrationTest {
+    @Autowired WebApplicationContext context;
+    @Autowired AssessmentRepository assessments;
+    @Autowired AssessmentAttemptRepository attempts;
+    @Autowired CompetencyRepository competencies;
+    @Autowired QuestionRepository questions;
+    @Autowired ResponseRepository responses;
+    @Autowired UserRepository users;
+    @Autowired PasswordEncoder passwordEncoder;
+    MockMvc mvc;
+
+    @BeforeEach
+    void setup() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    record Session(MockHttpSession session, String csrf) {}
+
+    private Session login(String email) throws Exception {
+        var csrfResponse = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();
+        MockHttpSession session = (MockHttpSession) csrfResponse.getRequest().getSession();
+        String oldId = session.getId();
+        String csrf = JsonPath.read(csrfResponse.getResponse().getContentAsString(), "$.token");
+        mvc.perform(post("/api/auth/login").session(session)
+                        .with(request -> { request.setRequestedSessionId(oldId); return request; })
+                        .header("X-CSRF-TOKEN", csrf).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"evaluation-test-only\"}"))
+                .andExpect(status().isNoContent());
+        assertNotEquals(oldId, session.getId());
+        var refreshed = mvc.perform(get("/api/auth/csrf").session(session)).andExpect(status().isOk()).andReturn();
+        return new Session(session, JsonPath.read(refreshed.getResponse().getContentAsString(), "$.token"));
+    }
+
+    private User createUser(String email) {
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode("evaluation-test-only"));
+        return users.save(user);
+    }
+
+    private Question addQuestion(Assessment assessment, Competency competency, String prompt,
+            QuestionType type, List<BigDecimal> points) {
+        Question question = new Question();
+        question.setAssessment(assessment);
+        question.setCompetencyId(competency.getCompetencyId());
+        question.setPrompt(prompt);
+        question.setQuestionType(type);
+        List<QuestionChoice> choices = new java.util.ArrayList<>();
+        for (int index = 0; index < 2; index++) {
+            QuestionChoice choice = new QuestionChoice();
+            choice.setLabel("Option " + index);
+            choice.setPosition(index);
+            if (points != null) choice.setRubricPoints(points.get(index));
+            choice.setQuestion(question);
+            choices.add(choice);
+        }
+        question.setChoices(choices);
+        return questions.save(question);
+    }
+
+    private void answer(AssessmentAttempt attempt, Question question, int choiceIndex) {
+        Response response = new Response();
+        response.setAttempt(attempt);
+        response.setQuestion(question);
+        response.setChoice(question.getChoices().get(choiceIndex));
+        responses.save(response);
+    }
+
+    @Test
+    void scoresStandardQuestionsLeavesScenariosUnevaluatedAndScopesResultsToOwner() throws Exception {
+        User owner = createUser("owner-evaluation@example.com");
+        User other = createUser("other-evaluation@example.com");
+        Assessment assessment = new Assessment();
+        assessment.setTitle("Approved-rubric fixture");
+        assessment = assessments.save(assessment);
+        Competency promptConstruction = createCompetency("Prompt Construction");
+        Competency outputVerification = createCompetency("AI Output Verification");
+        Competency ethicalUse = createCompetency("Ethical Use and Academic Integrity");
+
+        Question qPrompt = addQuestion(assessment, promptConstruction, "Standard scored prompt item", QuestionType.STANDARD,
+                List.of(BigDecimal.valueOf(3), BigDecimal.valueOf(5)));
+        Question qOutput = addQuestion(assessment, outputVerification, "Standard scored verification item", QuestionType.STANDARD,
+                List.of(BigDecimal.ZERO, BigDecimal.valueOf(5)));
+        Question qEthics = addQuestion(assessment, ethicalUse, "Standard scored ethics item", QuestionType.STANDARD,
+                List.of(BigDecimal.ZERO, BigDecimal.valueOf(5)));
+        Question qScenario = addQuestion(assessment, promptConstruction, "Scenario item", QuestionType.SCENARIO, null);
+
+        AssessmentAttempt attempt = new AssessmentAttempt();
+        attempt.setUser(owner);
+        attempt.setAssessment(assessment);
+        attempt = attempts.save(attempt);
+        answer(attempt, qPrompt, 0); // 3 / 5 = 60
+        answer(attempt, qOutput, 1); // 5 / 5 = 100
+        answer(attempt, qEthics, 0); // 0 / 5 = 0
+        answer(attempt, qScenario, 1); // Recorded, not scored
+
+        Session ownerSession = login(owner.getEmail());
+        String resultBody = mvc.perform(post("/api/assessment-attempts/" + attempt.getAttemptId() + "/diagnostic-result")
+                        .session(ownerSession.session()).header("X-CSRF-TOKEN", ownerSession.csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.evaluationStatus").value("PARTIAL"))
+                .andExpect(jsonPath("$.overallScore").value(53.3))
+                .andExpect(jsonPath("$.competencies[0].score").value(60.0))
+                .andExpect(jsonPath("$.competencies[0].level").value("DEVELOPING"))
+                .andExpect(jsonPath("$.competencies[0].unevaluatedScenarioResponseCount").value(1))
+                .andExpect(jsonPath("$.competencies[1].score").value(100.0))
+                .andExpect(jsonPath("$.competencies[2].score").value(0.0))
+                .andExpect(jsonPath("$.competencies[2].level").value("IMPROVEMENT"))
+                .andReturn().getResponse().getContentAsString();
+        int resultId = ((Number) JsonPath.read(resultBody, "$.resultId")).intValue();
+
+        mvc.perform(get("/api/diagnostic-results/" + resultId + "/summary").session(ownerSession.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.resultId").value(resultId));
+        Session otherSession = login(other.getEmail());
+        mvc.perform(get("/api/diagnostic-results/" + resultId + "/summary").session(otherSession.session()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/diagnostic-results/" + resultId + "/summary"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/assessment-attempts/" + attempt.getAttemptId() + "/diagnostic-result")
+                        .session(otherSession.session()).header("X-CSRF-TOKEN", otherSession.csrf()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void standardQuestionsWithoutRubricPointsRemainUnevaluatedNotZero() throws Exception {
+        User owner = createUser("no-rubric@example.com");
+        Assessment assessment = new Assessment();
+        assessment.setTitle("Unscored fixture");
+        assessment = assessments.save(assessment);
+        Competency competency = createCompetency("Privacy Awareness");
+        Question question = addQuestion(assessment, competency, "Question without approved points", QuestionType.STANDARD, null);
+        AssessmentAttempt attempt = new AssessmentAttempt();
+        attempt.setUser(owner);
+        attempt.setAssessment(assessment);
+        attempt = attempts.save(attempt);
+        answer(attempt, question, 0);
+
+        Session session = login(owner.getEmail());
+        mvc.perform(post("/api/assessment-attempts/" + attempt.getAttemptId() + "/diagnostic-result")
+                        .session(session.session()).header("X-CSRF-TOKEN", session.csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.evaluationStatus").value("NOT_EVALUATED"))
+                .andExpect(jsonPath("$.overallScore").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.competencies[0].score").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.competencies[0].unevaluatedStandardQuestionCount").value(1));
+    }
+
+    @Test
+    void resultEndpointsRequireSessionAndAllowConfiguredFrontendPreflight() throws Exception {
+        mvc.perform(get("/api/diagnostic-results/1/summary")).andExpect(status().isUnauthorized());
+        mvc.perform(options("/api/assessment-attempts/1/diagnostic-result")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type,x-csrf-token"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    private Competency createCompetency(String name) {
+        Competency competency = new Competency();
+        competency.setName(name);
+        return competencies.save(competency);
+    }
+}
