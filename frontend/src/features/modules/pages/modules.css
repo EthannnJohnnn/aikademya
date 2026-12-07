@@ -11,3 +11,17 @@
 .module-page .settings-card p {
   white-space: pre-wrap;
 }
+
+.lesson-viewer .lesson-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 1rem;
+}
+
+.lesson-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1rem;
+}
