@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import useAuth from "../../auth/hooks/useAuth";
-import QuestionCard from "../components/QuestionCard";
+import AssessmentQuestion from "../components/AssessmentQuestion";
 import { createAttempt, getAssessments, getQuestions, submitResponses } from "../api/diagnosticApi";
 import { answeredCount, isComplete, progressPercent, responsePayload } from "../lib/questionnaireState";
 
@@ -130,7 +130,7 @@ export default function DiagnosticQuestionnairePage() {
             <span className="sr-only" aria-live="polite">{progressPercent(questions, answers)}% complete</span>
           </div>
 
-          <QuestionCard
+          <AssessmentQuestion
             question={question}
             selectedChoiceId={answers[question.questionId]}
             onChoiceSelect={selectAnswer}

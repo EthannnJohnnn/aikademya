@@ -179,6 +179,11 @@ input:disabled { background: #f3f5f9; }
 .questionnaire-progress progress::-moz-progress-bar { background: #3157cc; border-radius: 99px; }
 .question-card { margin: 0; padding: 0; border: 0; }
 .question-card legend { width: 100%; margin-bottom: 22px; font-size: clamp(19px, 3vw, 24px); line-height: 1.45; font-weight: 650; }
+.scenario-situation { margin-bottom: 24px; padding: 18px; border-left: 4px solid #3157cc; border-radius: 8px; background: #f5f7fc; }
+.scenario-situation h2 { margin: 0 0 8px; color: #526078; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.scenario-situation p { margin: 0; line-height: 1.65; white-space: pre-wrap; }
+.scenario-choices { margin: 0; padding: 0; border: 0; }
+.scenario-choices legend { margin-bottom: 14px; font-size: 16px; line-height: 1.4; font-weight: 650; }
 .question-choices { display: grid; gap: 12px; }
 .question-choice { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid #dce2ed; border-radius: 12px; cursor: pointer; line-height: 1.55; }
 .question-choice:hover { border-color: #8299dc; background: #f9faff; }

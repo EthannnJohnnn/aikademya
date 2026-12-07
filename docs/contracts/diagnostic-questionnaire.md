@@ -135,6 +135,50 @@ attempts, and responses.
    URL and supplied ClickUp URL currently differ by their final character).
 4. Assign a peer reviewer; either teammate may review per the team guide.
 
+## DIAG-02 scenario-question extension
+
+DIAG-02 extends the existing assessment-question contract instead of reusing the
+lesson `Scenario` record, which is attached to a lesson and is not part of an
+assessment. A scenario question uses its `prompt` as the situation text and its
+existing ordered `choices` as the available responses. `questionType` identifies
+the presentation style; older clients may omit it and the backend treats an
+omitted value as `STANDARD`.
+
+Example scenario question returned by
+`GET /api/assessments/{assessmentId}/questions`:
+
+```json
+{
+  "questionId": 14,
+  "assessmentId": 3,
+  "competencyId": 5,
+  "questionType": "SCENARIO",
+  "prompt": "A student used an AI tool to draft an assignment. What should you do?",
+  "choices": [
+    { "choiceId": 41, "label": "Discuss responsible use and revise together", "position": 0 },
+    { "choiceId": 42, "label": "Accept the draft without review", "position": 1 }
+  ]
+}
+```
+
+`POST /api/questions` and `PUT /api/questions/{id}` accept the optional
+`questionType` field with values `STANDARD` or `SCENARIO`. The response
+submission format remains `{ "questionId": 14, "choiceId": 41 }`; the backend
+persists that selected choice against its scenario question and competency.
+The nullable `questions.question_type` string column allows Hibernate to add it
+to an existing database without failing on legacy rows. On startup, the backend
+backfills null values to `STANDARD`; entity reads also treat a legacy null as
+`STANDARD` during that transition. The repository uses Hibernate schema update
+locally and does not provide production migrations.
+
+**Evaluation limitation:** stored scenario answers retain their question,
+competency, and selected choice, so a later evaluator can inspect them. The
+repository has no scenario scoring rubric or per-choice score, and
+`DiagnosticResult` / `CompetencyScore` do not calculate or store those values.
+DIAG-02 must not report competency scoring as implemented until the assessment
+evaluation rules and owner are agreed. This remains a dependency for the
+acceptance criterion about evaluating scenario results after submission.
+
 ## Verification plan
 
 | Case | Provider evidence | Consumer evidence | Status |
