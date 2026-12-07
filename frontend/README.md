@@ -30,7 +30,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 | Route | Permitted roles | Status |
 | --- | --- | --- |
 | `/dashboard` | `Teacher` | Minimal teacher welcome page |
-| `/certificates` | `Teacher` | UI foundation; eligibility, issuance and PDF download pending |
+| `/certificates` | `Teacher` | Recorded-status eligibility, immutable module certificates and PDF download; see [contract](../docs/prog-02-contract.md) |
 | `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
 | `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |

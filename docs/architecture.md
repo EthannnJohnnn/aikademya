@@ -99,11 +99,14 @@ centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath
 the existing session guard. Backend permission enforcement remains separate.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
-PROG-02 adds a Teacher-only `/certificates` UI foundation with an explicit
-unavailable state. It does not call legacy certificate CRUD, evaluate eligibility,
-issue awards or download PDFs. The legacy `/api/certificates/**` CRUD routes are
-denied through HTTP because they accept caller-chosen owners/codes. A secure
-issuance contract is still pending. See [PROG-02 checkpoint and decisions](prog-02-checkpoint.md).
+PROG-02 provides Teacher-only `/certificates` with server eligibility, immutable
+per-module awards and PDF downloads through `/api/my-certificates`. Eligibility
+uses the teacher's persisted `COMPLETED` module status, explicitly self-reported
+rather than independently assessed proficiency. Owner and current database role
+checks apply to every API call; CSRF protects issuance. Recipient name, module
+title, UTC issuance timestamp and UUID are frozen on first issue. Legacy
+`/api/certificates/**` remains denied and old rows do not count as module awards.
+See [the approved PROG-02 contract](prog-02-contract.md).
 
 ## Backend responsibilities
 

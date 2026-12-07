@@ -1,5 +1,8 @@
 # PROG-02 first checkpoint
 
+Historical checkpoint. The later [approved module certificate contract](prog-02-contract.md)
+supersedes the pending decisions and UI-only limitations below.
+
 Task: [Certificate Page, issue #34](https://github.com/EthannnJohnnn/aikademya/issues/34).
 ClickUp: https://app.clickup.com/t/1300440000010246/14yqt4488r7
 Owner: Ethan. Reviewer: Cayl or Christian, pending.
