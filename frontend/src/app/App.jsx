@@ -13,6 +13,7 @@ import RoleRoute from "../routes/RoleRoute";
 import AccessDeniedPage from "../features/auth/pages/AccessDeniedPage";
 import { TEACHER, ADMINISTRATOR } from "../features/auth/lib/roleAccess";
 import SchoolDashboardPage from "../features/school/pages/SchoolDashboardPage";
+import CertificatePage from "../features/certificates/pages/CertificatePage";
 
 export default function App() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
         <Route element={<DashboardLayout />}>
           <Route element={<RoleRoute roles={[TEACHER]} />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/certificates" element={<CertificatePage />} />
             <Route path="/modules" element={<ModulePage />} />
             <Route path="/modules/:moduleId" element={<ModulePage />} />
             <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />

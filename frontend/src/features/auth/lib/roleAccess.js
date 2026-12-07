@@ -8,6 +8,7 @@ export const navigationItems = [
   { path: "/account", label: "Account Settings", roles: [TEACHER, ADMINISTRATOR] },
   { path: "/diagnostic", label: "Diagnostic", roles: [TEACHER] },
   { path: "/modules", label: "Learning Modules", roles: [TEACHER] },
+  { path: "/certificates", label: "Certificates", roles: [TEACHER] },
 ];
 
 export function hasAnyRole(user, allowedRoles) {

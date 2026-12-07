@@ -99,6 +99,11 @@ centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath
 the existing session guard. Backend permission enforcement remains separate.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
+PROG-02 adds a Teacher-only `/certificates` UI foundation with an explicit
+unavailable state. It does not call legacy certificate CRUD, evaluate eligibility,
+issue awards or download PDFs. Existing certificate API authorization remains
+unfinished. See [PROG-02 checkpoint and decisions](prog-02-checkpoint.md).
+
 ## Backend responsibilities
 
 The normal dependency direction is controller → service → repository → database.
