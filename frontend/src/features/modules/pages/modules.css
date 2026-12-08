@@ -472,6 +472,258 @@
   margin: 0;
 }
 
+/* Interactive classroom scenarios (MOD-03) */
+.lesson-scenarios {
+  display: grid;
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 1px solid #edf0f6;
+}
+
+.lesson-scenarios-loading {
+  margin: 0;
+  font-size: 13px;
+}
+
+.lesson-scenarios-error {
+  justify-items: start;
+}
+
+.lesson-scenarios-error .message {
+  margin: 0;
+  width: 100%;
+}
+
+.lesson-scenarios-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.lesson-scenarios-header h4 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  color: #172033;
+}
+
+.lesson-scenarios-header p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.scenario-summary-pill,
+.scenario-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scenario-summary-pill {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.scenario-summary-pill.is-complete {
+  background: #edf9f2;
+  color: #17643e;
+}
+
+.lesson-scenarios-list {
+  display: grid;
+  gap: 18px;
+}
+
+.scenario-activity-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #e0e6f0;
+  border-radius: 14px;
+  background: #fbfcfe;
+}
+
+.scenario-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.scenario-card-title {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #172033;
+}
+
+.scenario-status-pill {
+  background: #f1f5f9;
+  color: #526078;
+}
+
+.scenario-status-pill.is-reviewed {
+  background: #eef2ff;
+  color: #1e40af;
+}
+
+.scenario-status-pill.is-recommended {
+  background: #edf9f2;
+  color: #17643e;
+}
+
+.scenario-situation-box {
+  padding: 16px 18px;
+  border-left: 4px solid #3157cc;
+  border-radius: 10px;
+  background: #f4f7fd;
+}
+
+.scenario-situation-label {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #526078;
+}
+
+.scenario-situation-text {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #172033;
+}
+
+.scenario-interaction {
+  display: grid;
+  gap: 14px;
+}
+
+.scenario-options-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.scenario-options-fieldset legend {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #172033;
+}
+
+.scenario-options-list {
+  display: grid;
+  gap: 10px;
+}
+
+.scenario-option-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-block-size: 48px;
+  padding: 14px 16px;
+  border: 1px solid #dce2ed;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.scenario-option-card:hover {
+  border-color: #8299dc;
+  background: #f9faff;
+}
+
+.scenario-option-card.is-selected {
+  border-color: #3157cc;
+  background: #f0f4ff;
+  box-shadow: 0 0 0 1px #3157cc inset;
+}
+
+.scenario-option-card.is-selected.is-recommended {
+  border-color: #17643e;
+  background: #edf9f2;
+  box-shadow: 0 0 0 1px #17643e inset;
+}
+
+.scenario-option-card input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #3157cc;
+}
+
+.scenario-option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scenario-submit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.scenario-submit-button {
+  min-block-size: 44px;
+  padding: 10px 20px;
+}
+
+.scenario-save-error {
+  margin: 0;
+}
+
+.scenario-feedback {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #d5e0fa;
+  background: #eef3ff;
+  color: #1e3a8a;
+}
+
+.scenario-feedback.is-recommended {
+  border-color: #b9e2ca;
+  background: #edf9f2;
+  color: #17643e;
+}
+
+.scenario-feedback-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.scenario-feedback-text {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.scenario-feedback-hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
 /* Action & navigation footer */
 .lesson-footer {
   display: grid;
@@ -558,7 +810,8 @@
     margin-inline-start: 0;
   }
 
-  .lesson-complete-button {
+  .lesson-complete-button,
+  .scenario-submit-button {
     width: 100%;
   }
 }

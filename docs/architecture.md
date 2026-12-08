@@ -281,8 +281,14 @@ the current user's saved lesson marks. A session- and CSRF-protected PUT to
 teacher and lesson and advances persisted module progress in the same transaction.
 All current lessons are required; empty modules cannot auto-complete. Existing
 COMPLETED records are preserved, and teacher-row locking serializes concurrent marks.
-See the [MOD-02 contract](mod-02-contract.md) for schema compatibility, image
-and ordering fields, approved lesson integration and proposed pathway mapping.
+Each active lesson also reads its ordered interactive classroom scenarios from
+`GET /api/modules/{moduleId}/lessons/{lessonId}/scenarios` and submits/retries
+choices with immediate predefined feedback through
+`PUT /api/modules/{moduleId}/lessons/{lessonId}/scenarios/{scenarioId}/response`;
+scenario aggregation into module progress remains deferred pending PROG-01 agreement.
+See the [MOD-02 contract](mod-02-contract.md) and [MOD-03 contract](mod-03-contract.md)
+for schema compatibility, image/ordering and option/feedback fields, approved lesson
+integration, and proposed scenario and pathway integrations.
 
 ## Local execution and verification
 

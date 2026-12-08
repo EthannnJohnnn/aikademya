@@ -1,8 +1,23 @@
 package com.csit321g3.tres.repository;
 
 import com.csit321g3.tres.entity.Scenario;
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ScenarioRepository extends JpaRepository<Scenario, Long> {
     boolean existsByLessonId(Long lessonId);
+
+    @Query("""
+        select s from Scenario s
+        where s.lesson.id = :lessonId
+        order by s.scenarioOrder asc nulls last, s.id asc
+        """)
+    List<Scenario> findOrderedByLessonId(Long lessonId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Scenario> findLockedByIdAndLessonIdAndLessonModuleId(Long id, Long lessonId, Long moduleId);
 }
