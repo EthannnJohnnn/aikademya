@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { completeLesson, getLessons, lessonError } from "../api/lessonApi";
 
 function safeImage(value) {
@@ -11,42 +11,203 @@ function safeImage(value) {
   }
 }
 
-export function LessonReader({ lessons, index, onNavigate, onComplete, saving, saveError }) {
-  if (!lessons.length) return <p>No lessons are available in this module yet.</p>;
-  const lesson = lessons[index];
-  const valid = Number.isSafeInteger(lesson?.id) && lesson.id > 0
-    && typeof lesson.title === "string" && lesson.title.trim()
+function isValidLesson(lesson) {
+  return Number.isSafeInteger(lesson?.id) && lesson.id > 0
+    && typeof lesson.title === "string" && lesson.title.trim().length > 0
     && typeof lesson.completed === "boolean";
+}
+
+function estimateReadMinutes(text) {
+  if (typeof text !== "string" || !text.trim()) return null;
+  const words = text.trim().split(/\s+/).length;
+  return Math.max(1, Math.round(words / 180));
+}
+
+function readRequestedLessonId() {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("lesson");
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function syncLessonQuery(lesson) {
+  if (typeof window === "undefined" || !isValidLesson(lesson)) return;
+  const url = new URL(window.location.href);
+  url.searchParams.set("lesson", String(lesson.id));
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+export function LessonReader({ lessons, index, onNavigate, onComplete, saving, saveError, readerRef }) {
+  const progressLabelId = useId();
+  if (!lessons.length) {
+    return (
+      <div className="lesson-empty-state">
+        <p>No lessons are available in this module yet.</p>
+        <p className="muted">Lessons will appear here once learning content is published.</p>
+      </div>
+    );
+  }
+
+  const safeIndex = index >= 0 && index < lessons.length ? index : 0;
+  const lesson = lessons[safeIndex];
+  const valid = isValidLesson(lesson);
   const text = typeof lesson?.contentText === "string" && lesson.contentText.trim();
   const image = safeImage(lesson?.imageUrl);
-  return <>
-    <p className="muted" aria-live="polite">Lesson {index + 1} of {lessons.length}</p>
-    {valid ? <article>
-      <h3>{lesson.title}</h3>
-      {text && <p>{lesson.contentText}</p>}
-      {image && <LessonImage key={image} src={image} alt={
-        typeof lesson.imageAlt === "string" && lesson.imageAlt.trim() || `Illustration for ${lesson.title}`
-      } />}
-      {!text && !image && <p role="status">Learning content is unavailable for this lesson.</p>}
-      <button className="primary-button" type="button" disabled={saving || lesson.completed || (!text && !image)}
-        onClick={() => onComplete(lesson.id)}>
-        {lesson.completed ? "Completed" : saving ? "Saving…" : "Mark as Complete"}
-      </button>
-      {saveError && <p role="alert">{saveError}</p>}
-    </article> : <p role="alert">This lesson is unavailable.</p>}
-    <nav className="lesson-navigation" aria-label="Lesson navigation">
-      <button className="secondary-button" type="button" disabled={saving || index <= 0}
-        onClick={() => onNavigate(index - 1)}>Previous lesson</button>
-      <button className="secondary-button" type="button" disabled={saving || index >= lessons.length - 1}
-        onClick={() => onNavigate(index + 1)}>Next lesson</button>
-    </nav>
-  </>;
+  const readMinutes = text ? estimateReadMinutes(lesson.contentText) : null;
+  const completedCount = lessons.filter(item => isValidLesson(item) && item.completed).length;
+  const validCount = lessons.filter(isValidLesson).length;
+  const completionPercent = Math.round((completedCount / lessons.length) * 100);
+  const allCompleted = validCount > 0 && completedCount === lessons.length;
+
+  return (
+    <div className="lesson-reader-shell">
+      <div className="lesson-progress-summary">
+        <div className="lesson-progress-heading">
+          <span id={progressLabelId} className="lesson-progress-label">Module lessons progress</span>
+          <span className="lesson-progress-stats">
+            {completedCount} of {lessons.length} completed ({completionPercent}%)
+          </span>
+        </div>
+        <progress
+          className={`lesson-progress-bar${allCompleted ? " is-complete" : ""}`}
+          value={completedCount}
+          max={lessons.length}
+          aria-labelledby={progressLabelId}
+        />
+        {allCompleted && (
+          <p className="message message-success lesson-all-complete" role="status">
+            All lessons in this module are marked complete.
+          </p>
+        )}
+      </div>
+
+      <div className="lesson-workspace">
+        <nav className="lesson-outline" aria-label="Lesson outline">
+          <p className="lesson-outline-heading">Outline</p>
+          <ol className="lesson-outline-list" role="list">
+            {lessons.map((item, itemIndex) => {
+              const itemValid = isValidLesson(item);
+              const isCurrent = itemIndex === safeIndex;
+              const isDone = itemValid && item.completed;
+              return (
+                <li key={itemValid ? item.id : `invalid-${itemIndex}`}>
+                  <button
+                    type="button"
+                    className={`lesson-outline-item${isCurrent ? " is-active" : ""}${isDone ? " is-completed" : ""}`}
+                    aria-current={isCurrent ? "step" : undefined}
+                    disabled={saving}
+                    onClick={() => onNavigate?.(itemIndex)}
+                  >
+                    <span className="lesson-outline-marker" aria-hidden="true">
+                      {isDone ? "✓" : itemIndex + 1}
+                    </span>
+                    <span className="lesson-outline-title">
+                      {itemValid ? item.title : "Unavailable lesson"}
+                    </span>
+                    <span className="sr-only">
+                      {isDone ? " (Completed)" : " (Not completed)"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className="lesson-reader-pane" ref={readerRef}>
+          <div className="lesson-meta-bar">
+            <p className="lesson-counter" aria-live="polite">Lesson {safeIndex + 1} of {lessons.length}</p>
+            <div className="lesson-meta-pills">
+              {readMinutes && (
+                <span className="lesson-meta-pill">{readMinutes} min read</span>
+              )}
+              {valid && (
+                <span className={`lesson-status-pill${lesson.completed ? " is-completed" : ""}`}>
+                  {lesson.completed ? "Completed" : "In progress"}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {valid ? (
+            <article className="lesson-article">
+              <h3>{lesson.title}</h3>
+              {text && (
+                <div className="lesson-body">
+                  <p>{lesson.contentText}</p>
+                </div>
+              )}
+              {image && (
+                <figure className="lesson-figure">
+                  <LessonImage
+                    key={image}
+                    src={image}
+                    alt={typeof lesson.imageAlt === "string" && lesson.imageAlt.trim() || `Illustration for ${lesson.title}`}
+                  />
+                </figure>
+              )}
+              {!text && !image && (
+                <div className="lesson-unavailable-box" role="status">
+                  <p>Learning content is unavailable for this lesson.</p>
+                </div>
+              )}
+              {saveError && <p className="message message-error lesson-save-error" role="alert">{saveError}</p>}
+            </article>
+          ) : (
+            <p className="message message-error" role="alert">This lesson is unavailable.</p>
+          )}
+
+          <div className="lesson-footer">
+            {valid && (
+              <div className="lesson-completion-bar">
+                <button
+                  className={lesson.completed ? "lesson-complete-button is-completed" : "primary-button lesson-complete-button"}
+                  type="button"
+                  disabled={saving || lesson.completed || (!text && !image)}
+                  onClick={() => onComplete?.(lesson.id)}
+                >{lesson.completed ? "Completed" : saving ? "Saving…" : "Mark as Complete"}</button>
+                {lesson.completed && (
+                  <span className="lesson-completion-note">Saved to your lesson progress.</span>
+                )}
+              </div>
+            )}
+
+            <nav className="lesson-navigation" aria-label="Lesson sequence">
+              <button
+                className="secondary-button"
+                type="button"
+                disabled={saving || safeIndex <= 0}
+                onClick={() => onNavigate?.(safeIndex - 1)}
+              >Previous lesson</button>
+              <button
+                className="secondary-button"
+                type="button"
+                disabled={saving || safeIndex >= lessons.length - 1}
+                onClick={() => onNavigate?.(safeIndex + 1)}
+              >Next lesson</button>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function LessonImage({ src, alt }) {
   const [failed, setFailed] = useState(false);
-  return failed ? <p role="status">Image unavailable. {alt}</p> :
-    <img className="lesson-image" src={src} alt={alt} referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+  return failed ? (
+    <p className="lesson-image-fallback" role="status">Image unavailable. {alt}</p>
+  ) : (
+    <img
+      className="lesson-image"
+      src={src}
+      alt={alt}
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export default function LessonViewer({ moduleId }) {
@@ -55,24 +216,43 @@ export default function LessonViewer({ moduleId }) {
   const [index, setIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const readerRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
     getLessons(moduleId, controller.signal).then(lessons => {
-      if (!controller.signal.aborted) setResult({ lessons });
+      if (controller.signal.aborted) return;
+      const requestedId = readRequestedLessonId();
+      const matchedIndex = requestedId ? lessons.findIndex(item => item?.id === requestedId) : -1;
+      setIndex(matchedIndex >= 0 ? matchedIndex : 0);
+      setResult({ lessons });
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ error: lessonError(error) });
     });
     return () => controller.abort();
   }, [moduleId, attempt]);
 
+  function navigateTo(nextIndex) {
+    setSaveError("");
+    setIndex(nextIndex);
+    if (Array.isArray(result.lessons) && result.lessons[nextIndex]) {
+      syncLessonQuery(result.lessons[nextIndex]);
+    }
+    if (typeof window !== "undefined" && readerRef.current?.scrollIntoView) {
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      readerRef.current.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+    }
+  }
+
   async function markComplete(lessonId) {
     setSaving(true);
     setSaveError("");
     try {
       await completeLesson(moduleId, lessonId);
-      setResult(current => ({ lessons: current.lessons.map(lesson =>
-        lesson?.id === lessonId ? { ...lesson, completed: true } : lesson) }));
+      setResult(current => ({
+        lessons: current.lessons.map(lesson =>
+          lesson?.id === lessonId ? { ...lesson, completed: true } : lesson),
+      }));
     } catch (error) {
       setSaveError(lessonError(error, true));
     } finally {
@@ -80,14 +260,32 @@ export default function LessonViewer({ moduleId }) {
     }
   }
 
-  return <section className="settings-card lesson-viewer" aria-label="Module lessons">
-    <h2>Lessons</h2>
-    {result.error ? <div role="alert">{result.error} <button type="button" onClick={() => {
-      setResult({});
-      setAttempt(n => n + 1);
-    }}>Try again</button></div> : result.lessons ? <LessonReader lessons={result.lessons} index={index}
-      saving={saving} saveError={saveError} onComplete={markComplete}
-      onNavigate={next => { setSaveError(""); setIndex(next); }} />
-      : <p role="status">Loading lessons…</p>}
-  </section>;
+  return (
+    <section className="settings-card lesson-viewer">
+      <div className="lesson-viewer-header">
+        <h2>Lessons</h2>
+      </div>
+      {result.error ? (
+        <div className="lesson-error-state" role="alert">
+          <p className="message message-error">{result.error}</p>
+          <button className="secondary-button" type="button" onClick={() => {
+            setResult({});
+            setAttempt(n => n + 1);
+          }}>Try again</button>
+        </div>
+      ) : result.lessons ? (
+        <LessonReader
+          lessons={result.lessons}
+          index={index}
+          saving={saving}
+          saveError={saveError}
+          onComplete={markComplete}
+          onNavigate={navigateTo}
+          readerRef={readerRef}
+        />
+      ) : (
+        <p className="muted lesson-loading-state" role="status">Loading lessons…</p>
+      )}
+    </section>
+  );
 }
