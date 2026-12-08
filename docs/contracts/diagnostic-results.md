@@ -41,15 +41,21 @@ Schema additions are nullable for existing questionnaire/result data. Startup mi
 
 - Method and path: `POST /api/assessment-attempts/{attemptId}/diagnostic-result`
 - Authentication: requires the teacher's session. The service verifies the attempt belongs to the signed-in teacher; the client does not supply a user ID.
+- Authorization: a current database-assigned `Teacher` role is required in addition to ownership.
 - CSRF: required; obtain the session token from `GET /api/auth/csrf` and send it in `X-CSRF-TOKEN`.
-- Behavior: requires a complete persisted response set. Saves the overall result and per-competency values transactionally. An exact retry returns the same result.
+- Behavior: requires a complete persisted response set. Saves the overall result and per-competency values transactionally. Evaluation locks the attempt while checking/creating its result so simultaneous retries return the same persisted result.
 - Responses: `200` with the summary; `401` unauthenticated; `404` missing or not-owned attempt; `409` incomplete or inconsistent submission, or a legacy result with no rubric evaluation.
 
 ### Read an owned result
 
 - Method and path: `GET /api/diagnostic-results/{resultId}/summary`
 - Authentication/authorization: requires a session and verifies that the result's attempt belongs to the signed-in teacher. Missing and not-owned results both return `404`.
+- A current database-assigned `Teacher` role is required.
 - Response: `200` with the result summary; `401` unauthenticated; `409` for a legacy manually created result that has not been evaluated by the approved rubric.
+
+## Legacy result CRUD routes
+
+The old unscoped result list/read/create/update/delete routes are disabled with `410 Gone`. Teachers must use the authenticated summary endpoint for their own result. Result creation is performed only by the attempt evaluation endpoint, not by client-supplied totals.
 
 Example summary (illustrative values):
 
