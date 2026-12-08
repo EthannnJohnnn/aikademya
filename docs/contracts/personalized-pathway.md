@@ -1,6 +1,6 @@
 # PATH-02 personalized pathway display contract
 
-- Status: **Implemented on branch `feature/50-personalized-pathway`; automated checks pass; browser verification pending**
+- Status: **Implemented on branch feature/50-personalized-pathway; automated checks and disposable-H2 browser smoke test pass**
 - ClickUp: https://app.clickup.com/t/1300440000010246/14yqt4488rh
 - Owner: Christian Jake Alalim
 - Source of modules: Persisted `LearningPathway` / `PathwayModule` rows for the signed-in teacher and the selected diagnostic result. PATH-02 displays assigned rows; it does not generate recommendations or persist PATH-01's output.
@@ -52,3 +52,21 @@ Example response (illustrative IDs and values):
 - PATH-01 recommendations remain a separate result-based feature. Assignment/generation of `LearningPathway` and `PathwayModule` rows is not included in PATH-02; the UI displays rows that already exist.
 - PATH-02 needs a valid owned diagnostic result and persisted pathway rows to show steps. Without rows it displays the empty state.
 - Shared integration points include `frontend/src/app/App.jsx`, the DIAG-03 results page, and the existing pathway/progress entities and repositories. Coordinate these changes with PATH-01 and PROG-01.
+
+## Disposable browser verification
+
+The test-only PersonalizedPathwayBrowserApplication uses an in-memory H2 database. It seeds a teacher, an unscored owned diagnostic result, three ordered modules, one pathway, and sample progress states; it does not seed rubric points or modify a persistent database.
+
+Run from backend/:
+
+```bash
+./mvnw spring-boot:test-run "-Dspring-boot.run.main-class=com.csit321g3.tres.PersonalizedPathwayBrowserApplication"
+```
+
+The fixture binds to port 8081 to avoid an existing dev server on 8080. From frontend/, run Vite on port 5174 with its API base pointed at the fixture backend:
+
+```bash
+VITE_API_BASE_URL=http://localhost:8081 npm run dev -- --host localhost --port 5174
+```
+
+Sign in as `teacher@example.com` using the test-only password defined in `PersonalizedPathwayBrowserApplication`, then open the result URL printed by the backend. Click View personalized learning pathway. Manual smoke test passed: the page showed Completed, In Progress, and Not Started steps in sequence; the In Progress step was marked next; opening its module and marking its lesson complete updated the pathway to 2 of 3 completed and moved the next-step indicator. The fixture result is NOT_EVALUATED; this verifies pathway display and progress integration, not diagnostic scoring or pathway-assignment generation. Stop both servers with Ctrl+C when finished.
