@@ -29,6 +29,21 @@ test("reader renders authored text safely, an accessible image and boundary cont
   assert.match(render({ saveError: "Try again." }), /role="alert">Try again\./);
 });
 
+test("reader shows lesson outline, completion progress, status pills and all-complete banner", () => {
+  const first = render({});
+  assert.match(first, /aria-label="Lesson outline"/);
+  assert.match(first, /aria-current="step"[^>]*>.*Check sources/);
+  assert.match(first, /1 of 2 completed \(50%\)/);
+  assert.match(first, /<progress[^>]+value="1"[^>]+max="2"/);
+  assert.match(first, /1 min read/);
+  assert.doesNotMatch(first, /All lessons in this module are marked complete/);
+
+  const allDone = render({ lessons: lessons.map(item => ({ ...item, completed: true })), index: 1 });
+  assert.match(allDone, /2 of 2 completed \(100%\)/);
+  assert.match(allDone, /All lessons in this module are marked complete\./);
+  assert.match(allDone, /Saved to your lesson progress\./);
+});
+
 test("loading, empty, malformed and legacy title-only lessons have distinct states", () => {
   assert.match(renderToStaticMarkup(React.createElement(LessonViewer, { moduleId: 2 })), /Loading lessons/);
   assert.match(render({ lessons: [] }), /No lessons are available/);
