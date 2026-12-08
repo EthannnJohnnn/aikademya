@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository, updated for lesson-to-module progress on 2026-12-08, and the boundaries contributors
+This describes the repository, updated for ADMIN-02 learning content management on 2026-12-08, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -89,7 +89,8 @@ Public routes currently include `/login`, `/register`, `/forgot-password` and
 `/reset-password`. Registration creates a teacher account; recovery routes remain placeholders. `/account` is
 protected in the frontend for `Teacher` or `Administrator`. `/dashboard` and
 `/diagnostic`, `/modules`, and `/modules/:moduleId` require `Teacher`; `/admin/dashboard` requires `Administrator` and
-shows persisted ADMIN-01 school reporting through `/api/school-dashboard`.
+shows persisted ADMIN-01 school reporting through `/api/school-dashboard`, while `/admin/content` requires `Administrator` and
+manages learning modules, lessons, interactive scenarios, and competency-module pathway mappings through `/api/admin/content/**`.
 The server derives the school from the current administrator assignment. A
 development-only `school-demo` mode remains separate from live reporting. See
 [ADMIN-01 UI handoff](admin-01-review.md). Both-role users can access both areas and default
@@ -232,6 +233,9 @@ the session. Session cookies are HttpOnly and SameSite=Lax; deployment must use 
 and Secure cookies. Unrelated legacy CRUD authorization is not covered by this slice.
 Frontend guards only control navigation; clients must never assign their own roles.
 ADMIN-01 also protects `/api/school-dashboard/**` and `/api/module-progress/**`.
+ADMIN-02 protects `/api/admin/content/**` for `Administrator` users (session + CSRF + DB role check)
+and exposes `GET /api/competencies/{competencyId}/modules` for `Teacher` or `Administrator` users
+to support PATH-01 recommended modules. See [ADMIN-02 contract](admin-02-contract.md).
 The unscoped user/user-role/role/school CRUD HTTP routes are blocked so callers
 cannot rewrite school/role authorization facts. Other legacy CRUD access remains
 separate work. The reporting/progress policies and compatibility details are in
