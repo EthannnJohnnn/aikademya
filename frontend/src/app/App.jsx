@@ -10,6 +10,7 @@ import DiagnosticQuestionnairePage from "../features/diagnostic/pages/Diagnostic
 import DiagnosticResultsPage from "../features/diagnostic/pages/DiagnosticResultsPage";
 import DashboardPage from "../features/auth/pages/DashboardPage";
 import ModulePage from "../features/modules/pages/ModulePage";
+import RecommendedModulesPage from "../features/pathway/pages/RecommendedModulesPage";
 import RoleRoute from "../routes/RoleRoute";
 import AccessDeniedPage from "../features/auth/pages/AccessDeniedPage";
 import { TEACHER, ADMINISTRATOR } from "../features/auth/lib/roleAccess";
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="/certificates" element={<CertificatePage />} />
             <Route path="/modules" element={<ModulePage />} />
             <Route path="/modules/:moduleId" element={<ModulePage />} />
+            <Route path="/recommended-modules/:resultId" element={<RecommendedModulesPage />} />
             <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
             <Route path="/diagnostic/results/:resultId" element={<DiagnosticResultsPage />} />
           </Route>
