@@ -45,6 +45,9 @@ class LessonProgressIntegrationTest {
     @Autowired LearningModuleRepository modules;
     @Autowired LessonRepository lessons;
     @Autowired LessonCompletionRepository completions;
+    @Autowired ScenarioRepository scenarios;
+    @Autowired ScenarioOptionRepository options;
+    @Autowired ScenarioResponseRepository responses;
     @Autowired ModuleProgressRepository progress;
     @Autowired DivisionRepository divisions;
     @Autowired SchoolRepository schools;
@@ -228,6 +231,133 @@ class LessonProgressIntegrationTest {
             assertThrows(Exception.class, () -> complete(first));
             verify(target).advance(any(), any());
             assertFalse(completions.existsByTeacherUserIdAndLessonId(teacher.getUserId(), first.getId()));
+            assertTrue(rows().isEmpty());
+        } finally { reset(target); }
+    }
+
+    Scenario scenario(Lesson lesson, boolean interactive) {
+        var scenario = new Scenario(); scenario.setLesson(lesson); scenario.setSituation("Check an AI-generated claim.");
+        scenarios.save(scenario);
+        if (interactive) options.saveAll(List.of(
+            new ScenarioOption(scenario, "Use without checking", "Verify the source first.", false, 1),
+            new ScenarioOption(scenario, "Check the source", "Good practice.", true, 2)));
+        return scenario;
+    }
+
+    ScenarioOption firstOption(Scenario scenario) {
+        return options.findByScenarioIdInOrderByOptionOrderAscIdAsc(List.of(scenario.getId())).getFirst();
+    }
+
+    String responsePath(Scenario scenario) {
+        return "/api/modules/" + module.getId() + "/lessons/" + scenario.getLesson().getId()
+            + "/scenarios/" + scenario.getId() + "/response";
+    }
+
+    void answer(Scenario scenario) throws Exception {
+        mvc.perform(put(responsePath(scenario)).with(as(teacher)).with(csrf().asHeader())
+            .contentType("application/json").content("{\"optionId\":" + firstOption(scenario).getId() + "}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(false));
+    }
+
+    @Test void allLessonsAndAnyScenarioAnswersAreRequiredAndSurviveRelogin() throws Exception {
+        var lesson = lesson("Read");
+        var first = scenario(lesson, true); var last = scenario(lesson, true);
+        scenario(lesson, false); // No published choices: excluded, not an impossible requirement.
+        var division = new Division(); division.setName("Scenario division"); divisions.save(division);
+        var school = new School(); school.setSchoolName("Scenario school"); school.setDivision(division); schools.save(school);
+        teacher.setSchool(school); users.save(teacher);
+        var admin = account("Administrator"); admin.setSchool(school); users.save(admin);
+        complete(lesson);
+        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        answer(first);
+        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        mvc.perform(get("/api/my-certificates").with(as(teacher)))
+            .andExpect(jsonPath("$[0].eligible").value(false));
+        var session = login(teacher);
+        mvc.perform(put(responsePath(last)).session(session.session()).header("X-CSRF-TOKEN", session.token())
+            .contentType("application/json").content("{\"optionId\":" + firstOption(last).getId() + "}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(false));
+        mvc.perform(post("/api/auth/logout").session(session.session()).header("X-CSRF-TOKEN", session.token()))
+            .andExpect(status().isNoContent());
+        mvc.perform(get("/api/module-progress/mine").session(login(teacher).session()))
+            .andExpect(jsonPath("$.modules[0].status").value("COMPLETED"));
+        mvc.perform(get("/api/school-dashboard").with(as(admin)))
+            .andExpect(jsonPath("$.teachers[0].completed").value(1));
+        mvc.perform(get("/api/my-certificates").with(as(teacher)))
+            .andExpect(jsonPath("$[0].eligible").value(true));
+        mvc.perform(get("/api/module-progress/mine").with(as(account("Teacher"))))
+            .andExpect(jsonPath("$.modules").isEmpty());
+    }
+
+    @Test void scenarioFirstCreatesProgressAndRetriesDoNotInflateOrChangeTimestamps() throws Exception {
+        var lesson = lesson("Read"); var scenario = scenario(lesson, true);
+        answer(scenario);
+        assertEquals(1, rows().size());
+        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        var progressAt = rows().getFirst().getUpdatedAt();
+        var responseAt = responses.findByTeacherUserIdAndScenarioId(teacher.getUserId(), scenario.getId()).orElseThrow().getRespondedAt();
+        answer(scenario);
+        assertEquals(progressAt, rows().getFirst().getUpdatedAt());
+        assertEquals(responseAt, responses.findByTeacherUserIdAndScenarioId(teacher.getUserId(), scenario.getId()).orElseThrow().getRespondedAt());
+        var alternative = options.findByScenarioIdInOrderByOptionOrderAscIdAsc(List.of(scenario.getId())).getLast();
+        mvc.perform(put(responsePath(scenario)).with(as(teacher)).with(csrf().asHeader()).contentType("application/json")
+            .content("{\"optionId\":" + alternative.getId() + "}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(true));
+        assertEquals(progressAt, rows().getFirst().getUpdatedAt());
+        complete(lesson);
+        assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
+        assertEquals(1, rows().size());
+    }
+
+    @Test void concurrentLastLessonAndScenarioReachCompletedWithoutLostUpdate() throws Exception {
+        var lesson = lesson("Read"); var scenario = scenario(lesson, true);
+        var barrier = new CyclicBarrier(2);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            Callable<Void> lessonRequest = () -> { barrier.await(5, TimeUnit.SECONDS); complete(lesson); return null; };
+            Callable<Void> scenarioRequest = () -> { barrier.await(5, TimeUnit.SECONDS); answer(scenario); return null; };
+            for (var result : workers.invokeAll(List.of(lessonRequest, scenarioRequest), 20, TimeUnit.SECONDS)) result.get();
+        }
+        assertEquals(1, rows().size());
+        assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
+    }
+
+    @Test void oldScenarioOnlyResponsesAreReconciledAndIncompleteModulesWaitForAnswers() throws Exception {
+        var lesson = lesson("Read"); var scenario = scenario(lesson, true);
+        responses.save(new ScenarioResponse(teacher, scenario, firstOption(scenario), Instant.now()));
+        reconciliation.run(new DefaultApplicationArguments());
+        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        completions.save(new LessonCompletion(teacher, lesson));
+        var unanswered = scenario(lesson, true);
+        reconciliation.run(new DefaultApplicationArguments());
+        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        answer(unanswered);
+        assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
+    }
+
+    @Test void addingScenariosDoesNotRevokeHistoricalCompletionOrIssuedCertificate() throws Exception {
+        var lesson = lesson("Read"); complete(lesson);
+        var completedAt = rows().getFirst().getUpdatedAt();
+        String award = mvc.perform(post("/api/my-certificates/modules/" + module.getId()).with(as(teacher))
+            .with(csrf().asHeader()).contentType("application/json").content("{\"recipientName\":\"Fixture Teacher\"}"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(award, "$.certificateId");
+        var scenario = scenario(lesson, true);
+        aggregation.reconcile(teacher.getUserId(), module.getId());
+        assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
+        answer(scenario);
+        assertEquals(completedAt, rows().getFirst().getUpdatedAt());
+        mvc.perform(get("/api/my-certificates/" + id + "/pdf").with(as(teacher)))
+            .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
+    }
+
+    @Test void aggregationFailureRollsBackScenarioResponse() {
+        var scenario = scenario(lesson("Read"), true);
+        LessonProgressService target = AopTestUtils.getUltimateTargetObject(aggregation);
+        try {
+            doThrow(new IllegalStateException("Injected scenario aggregation failure")).when(target).advance(any(), any());
+            assertThrows(Exception.class, () -> answer(scenario));
+            verify(target).advance(any(), any());
+            assertTrue(responses.findByTeacherUserIdAndScenarioId(teacher.getUserId(), scenario.getId()).isEmpty());
             assertTrue(rows().isEmpty());
         } finally { reset(target); }
     }

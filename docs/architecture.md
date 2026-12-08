@@ -113,8 +113,8 @@ current database user with a Teacher role (including users with both roles).
 It displays distinct tracked module statuses and rounded completed/total progress,
 with links to existing module details. It reuses ADMIN-01 persistence without a
 schema change. Lesson completion now advances that status atomically; startup
-reconciliation includes existing lesson marks. Scenario aggregation remains
-deferred; see the [PROG-01 contract](prog-01-contract.md).
+reconciliation includes existing lesson marks and scenario answers. All lessons
+and answers to all interactive scenarios are required; see the [PROG-01 contract](prog-01-contract.md).
 
 ## Backend responsibilities
 
@@ -285,10 +285,12 @@ Each active lesson also reads its ordered interactive classroom scenarios from
 `GET /api/modules/{moduleId}/lessons/{lessonId}/scenarios` and submits/retries
 choices with immediate predefined feedback through
 `PUT /api/modules/{moduleId}/lessons/{lessonId}/scenarios/{scenarioId}/response`;
-scenario aggregation into module progress remains deferred pending PROG-01 agreement.
+the saved answer advances module progress in the same transaction. Any valid
+answer counts; scenarios without options are excluded. Existing completed records
+remain completed. Both activity writers acquire the same teacher lock first.
 See the [MOD-02 contract](mod-02-contract.md) and [MOD-03 contract](mod-03-contract.md)
 for schema compatibility, image/ordering and option/feedback fields, approved lesson
-integration, and proposed scenario and pathway integrations.
+and scenario integration, and proposed pathway mapping.
 
 ## Local execution and verification
 
