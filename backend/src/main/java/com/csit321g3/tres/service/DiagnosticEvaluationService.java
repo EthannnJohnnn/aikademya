@@ -9,6 +9,7 @@ import com.csit321g3.tres.repository.CompetencyScoreRepository;
 import com.csit321g3.tres.repository.DiagnosticResultRepository;
 import com.csit321g3.tres.repository.QuestionRepository;
 import com.csit321g3.tres.repository.ResponseRepository;
+import com.csit321g3.tres.repository.UserRoleRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -30,22 +31,25 @@ public class DiagnosticEvaluationService {
     private final CompetencyRepository competencyRepository;
     private final DiagnosticResultRepository resultRepository;
     private final CompetencyScoreRepository scoreRepository;
+    private final UserRoleRepository userRoleRepository;
 
     public DiagnosticEvaluationService(AssessmentAttemptRepository attemptRepository,
             QuestionRepository questionRepository, ResponseRepository responseRepository,
             CompetencyRepository competencyRepository, DiagnosticResultRepository resultRepository,
-            CompetencyScoreRepository scoreRepository) {
+            CompetencyScoreRepository scoreRepository, UserRoleRepository userRoleRepository) {
         this.attemptRepository = attemptRepository;
         this.questionRepository = questionRepository;
         this.responseRepository = responseRepository;
         this.competencyRepository = competencyRepository;
         this.resultRepository = resultRepository;
         this.scoreRepository = scoreRepository;
+        this.userRoleRepository = userRoleRepository;
     }
 
     @Transactional
     public DiagnosticResultSummaryResponse evaluateAttempt(Integer attemptId, Integer currentUserId) {
-        AssessmentAttempt attempt = attemptRepository.findById(attemptId).orElseThrow(() ->
+        requireTeacher(currentUserId);
+        AssessmentAttempt attempt = attemptRepository.findByIdForEvaluation(attemptId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment attempt not found"));
         if (!Objects.equals(attempt.getUser().getUserId(), currentUserId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment attempt not found");
@@ -147,6 +151,7 @@ public class DiagnosticEvaluationService {
 
     @Transactional(readOnly = true)
     public DiagnosticResultSummaryResponse getSummary(Integer resultId, Integer currentUserId) {
+        requireTeacher(currentUserId);
         DiagnosticResult result = resultRepository.findById(resultId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Diagnostic result not found"));
         if (!Objects.equals(result.getAttempt().getUser().getUserId(), currentUserId)) {
@@ -175,6 +180,14 @@ public class DiagnosticEvaluationService {
     }
 
     private static int zero(Integer value) { return value == null ? 0 : value; }
+
+    private void requireTeacher(Integer userId) {
+        boolean teacher = userRoleRepository.findByUserUserId(userId).stream()
+                .anyMatch(link -> Role.TEACHER.equalsIgnoreCase(link.getRole().getRoleName()));
+        if (!teacher) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Teacher role is required");
+        }
+    }
 
     private static final class Aggregate {
         private final Competency competency;

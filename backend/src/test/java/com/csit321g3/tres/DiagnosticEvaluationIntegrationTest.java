@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,16 +16,25 @@ import com.csit321g3.tres.entity.Competency;
 import com.csit321g3.tres.entity.Question;
 import com.csit321g3.tres.entity.QuestionChoice;
 import com.csit321g3.tres.entity.QuestionType;
+import com.csit321g3.tres.entity.Role;
 import com.csit321g3.tres.entity.Response;
 import com.csit321g3.tres.entity.User;
+import com.csit321g3.tres.entity.UserRole;
 import com.csit321g3.tres.repository.AssessmentAttemptRepository;
 import com.csit321g3.tres.repository.AssessmentRepository;
 import com.csit321g3.tres.repository.CompetencyRepository;
 import com.csit321g3.tres.repository.QuestionRepository;
 import com.csit321g3.tres.repository.ResponseRepository;
+import com.csit321g3.tres.repository.RoleRepository;
+import com.csit321g3.tres.repository.UserRoleRepository;
+import com.csit321g3.tres.repository.DiagnosticResultRepository;
+import com.csit321g3.tres.service.DiagnosticEvaluationService;
 import com.csit321g3.tres.repository.UserRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +60,10 @@ class DiagnosticEvaluationIntegrationTest {
     @Autowired QuestionRepository questions;
     @Autowired ResponseRepository responses;
     @Autowired UserRepository users;
+    @Autowired RoleRepository roles;
+    @Autowired UserRoleRepository userRoles;
+    @Autowired DiagnosticResultRepository results;
+    @Autowired DiagnosticEvaluationService evaluationService;
     @Autowired PasswordEncoder passwordEncoder;
     MockMvc mvc;
 
@@ -75,10 +90,24 @@ class DiagnosticEvaluationIntegrationTest {
     }
 
     private User createUser(String email) {
+        return createUser(email, Role.TEACHER);
+    }
+
+    private User createUser(String email, String roleName) {
         User user = new User();
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode("evaluation-test-only"));
-        return users.save(user);
+        user = users.save(user);
+        Role role = roles.findFirstByRoleNameIgnoreCaseOrderByRoleIdAsc(roleName).orElseGet(() -> {
+            Role created = new Role();
+            created.setRoleName(roleName);
+            return roles.save(created);
+        });
+        UserRole assignment = new UserRole();
+        assignment.setUser(user);
+        assignment.setRole(role);
+        userRoles.save(assignment);
+        return user;
     }
 
     private Question addQuestion(Assessment assessment, Competency competency, String prompt,
@@ -113,6 +142,7 @@ class DiagnosticEvaluationIntegrationTest {
     void scoresStandardQuestionsLeavesScenariosUnevaluatedAndScopesResultsToOwner() throws Exception {
         User owner = createUser("owner-evaluation@example.com");
         User other = createUser("other-evaluation@example.com");
+        User administrator = createUser("admin-evaluation@example.com", "Administrator");
         Assessment assessment = new Assessment();
         assessment.setTitle("Approved-rubric fixture");
         assessment = assessments.save(assessment);
@@ -162,6 +192,12 @@ class DiagnosticEvaluationIntegrationTest {
         mvc.perform(post("/api/assessment-attempts/" + attempt.getAttemptId() + "/diagnostic-result")
                         .session(otherSession.session()).header("X-CSRF-TOKEN", otherSession.csrf()))
                 .andExpect(status().isNotFound());
+        Session administratorSession = login(administrator.getEmail());
+        mvc.perform(get("/api/diagnostic-results/" + resultId + "/summary").session(administratorSession.session()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/assessment-attempts/" + attempt.getAttemptId() + "/diagnostic-result")
+                        .session(administratorSession.session()).header("X-CSRF-TOKEN", administratorSession.csrf()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -200,6 +236,69 @@ class DiagnosticEvaluationIntegrationTest {
                         .string("Access-Control-Allow-Origin", "http://localhost:5173"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                         .string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    void disablesLegacyDiagnosticResultCrudForAuthenticatedTeachers() throws Exception {
+        User teacher = createUser("legacy-routes@example.com");
+        Session session = login(teacher.getEmail());
+
+        mvc.perform(get("/api/diagnostic-results").session(session.session()))
+                .andExpect(status().isGone());
+        mvc.perform(get("/api/diagnostic-results/1").session(session.session()))
+                .andExpect(status().isGone());
+        mvc.perform(post("/api/diagnostic-results").session(session.session())
+                        .header("X-CSRF-TOKEN", session.csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"attemptId\":1,\"totalScore\":100}"))
+                .andExpect(status().isGone());
+        mvc.perform(put("/api/diagnostic-results/1").session(session.session())
+                        .header("X-CSRF-TOKEN", session.csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"attemptId\":1,\"totalScore\":100}"))
+                .andExpect(status().isGone());
+        mvc.perform(delete("/api/diagnostic-results/1").session(session.session())
+                        .header("X-CSRF-TOKEN", session.csrf()))
+                .andExpect(status().isGone());
+    }
+
+    @Test
+    void concurrentEvaluationRequestsReturnOnePersistedResult() throws Exception {
+        User owner = createUser("concurrent-evaluation@example.com");
+        Assessment assessment = new Assessment();
+        assessment.setTitle("Concurrent evaluation fixture");
+        assessment = assessments.save(assessment);
+        Competency competency = createCompetency("Curriculum Alignment");
+        Question question = addQuestion(assessment, competency, "Scored standard question", QuestionType.STANDARD,
+                List.of(BigDecimal.ZERO, BigDecimal.valueOf(5)));
+        AssessmentAttempt attempt = new AssessmentAttempt();
+        attempt.setUser(owner);
+        attempt.setAssessment(assessment);
+        attempt = attempts.save(attempt);
+        answer(attempt, question, 1);
+        Integer attemptId = attempt.getAttemptId();
+        Integer userId = owner.getUserId();
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            CountDownLatch ready = new CountDownLatch(2);
+            CountDownLatch start = new CountDownLatch(1);
+            var first = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return evaluationService.evaluateAttempt(attemptId, userId);
+            });
+            var second = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return evaluationService.evaluateAttempt(attemptId, userId);
+            });
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(5, TimeUnit.SECONDS));
+            start.countDown();
+            Integer firstResultId = first.get(10, TimeUnit.SECONDS).resultId();
+            Integer secondResultId = second.get(10, TimeUnit.SECONDS).resultId();
+            org.junit.jupiter.api.Assertions.assertEquals(firstResultId, secondResultId);
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(results.findByAttempt_AttemptId(attemptId).isPresent());
+        org.junit.jupiter.api.Assertions.assertEquals(1,
+                results.findByAttempt_AttemptId(attemptId).stream().count());
     }
 
     private Competency createCompetency(String name) {
