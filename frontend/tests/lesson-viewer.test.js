@@ -7,6 +7,7 @@ import { createServer } from "vite";
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
 after(() => server.close());
 const { default: LessonViewer, LessonReader } = await server.ssrLoadModule("/src/features/modules/components/LessonViewer.jsx");
+const { initialLessonIndex } = await server.ssrLoadModule("/src/features/modules/lib/lessonViewer.js");
 const { getLessons, completeLesson, lessonError } = await server.ssrLoadModule("/src/features/modules/api/lessonApi.js");
 const lessons = [
   { id: 7, title: "Check sources", contentText: "Read <example>.", imageUrl: "https://example.test/figure.png",
@@ -42,6 +43,28 @@ test("reader shows lesson outline, completion progress, status pills and all-com
   assert.match(allDone, /2 of 2 completed \(100%\)/);
   assert.match(allDone, /All lessons in this module are marked complete\./);
   assert.match(allDone, /Saved to your lesson progress\./);
+  assert.doesNotMatch(allDone, /Resume:/);
+});
+
+test("reader defaults to first incomplete lesson, shows resume shortcut and adjacent lesson titles", () => {
+  const ordered = [
+    { id: 10, title: "Intro", contentText: "Start here.", completed: true },
+    { id: 11, title: "Practice", contentText: "Try an example.", completed: false },
+    { id: 12, title: "Wrap up", contentText: "Summary.", completed: false },
+  ];
+  assert.equal(initialLessonIndex(ordered, null), 1);
+  assert.equal(initialLessonIndex(ordered, 10), 0);
+  assert.equal(initialLessonIndex(ordered, 999), 1);
+  assert.equal(initialLessonIndex(ordered.map(item => ({ ...item, completed: true })), null), 0);
+
+  const onIntro = render({ lessons: ordered, index: 0 });
+  assert.match(onIntro, /Resume: Practice/);
+  assert.match(onIntro, /Next lesson<span class="sr-only">: <\/span><span class="lesson-nav-title">Practice<\/span>/);
+
+  const onPractice = render({ lessons: ordered, index: 1 });
+  assert.doesNotMatch(onPractice, /Resume:/);
+  assert.match(onPractice, /Previous lesson<span class="sr-only">: <\/span><span class="lesson-nav-title">Intro<\/span>/);
+  assert.match(onPractice, /Next lesson<span class="sr-only">: <\/span><span class="lesson-nav-title">Wrap up<\/span>/);
 });
 
 test("loading, empty, malformed and legacy title-only lessons have distinct states", () => {
