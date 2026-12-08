@@ -6,6 +6,7 @@ import {
   isValidLesson,
   safeImage,
 } from "../lib/lessonViewer";
+import LessonScenarios from "./LessonScenarios";
 
 function readRequestedLessonId() {
   if (typeof window === "undefined") return null;
@@ -22,7 +23,7 @@ function syncLessonQuery(lesson) {
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function LessonReader({ lessons, index, onNavigate, onComplete, saving, saveError, readerRef }) {
+export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete, saving, saveError, readerRef }) {
   const progressLabelId = useId();
   if (!lessons.length) {
     return (
@@ -160,6 +161,14 @@ export function LessonReader({ lessons, index, onNavigate, onComplete, saving, s
             <p className="message message-error" role="alert">This lesson is unavailable.</p>
           )}
 
+          {valid && moduleId && (
+            <LessonScenarios
+              key={`${moduleId}/${lesson.id}`}
+              moduleId={moduleId}
+              lessonId={lesson.id}
+            />
+          )}
+
           <div className="lesson-footer">
             {valid && (
               <div className="lesson-completion-bar">
@@ -279,6 +288,7 @@ export default function LessonViewer({ moduleId }) {
         <LessonReader
           lessons={result.lessons}
           index={index}
+          moduleId={moduleId}
           saving={saving}
           saveError={saveError}
           onComplete={markComplete}
