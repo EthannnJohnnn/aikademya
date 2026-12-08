@@ -46,6 +46,11 @@ export default function DiagnosticResultContent({ result }) {
         ) : <p role="status">No competency results are available.</p>}
       </section>
       <div className="diagnostic-results-actions">
+        {result.resultId != null ? (
+          <Link className="primary-button" to={`/recommended-modules/${encodeURIComponent(result.resultId)}`}>
+            View recommended modules
+          </Link>
+        ) : null}
         <Link className="primary-button" to="/modules">Browse learning modules</Link>
         <Link className="secondary-button" to="/diagnostic">Back to diagnostic</Link>
       </div>
