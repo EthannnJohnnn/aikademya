@@ -72,6 +72,12 @@ public class QuestionService {
         if ((request.prompt() == null) != (request.choices() == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Prompt and choices must be provided together");
         }
+        if (request.choicePoints() != null && (request.choices() == null
+                || request.choicePoints().size() != request.choices().size()
+                || request.choicePoints().stream().anyMatch(java.util.Objects::isNull))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Choice points must provide one non-negative rubric value per choice");
+        }
         Assessment assessment = assessmentRepository.findById(request.assessmentId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment not found"));
         entity.setAssessment(assessment);
@@ -93,6 +99,9 @@ public class QuestionService {
                 QuestionChoice choice = new QuestionChoice();
                 choice.setLabel(labels.get(position));
                 choice.setPosition(position);
+                if (request.choicePoints() != null) {
+                    choice.setRubricPoints(request.choicePoints().get(position));
+                }
                 return choice;
             }).toList());
         }

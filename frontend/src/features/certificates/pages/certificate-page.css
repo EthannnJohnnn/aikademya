@@ -1,0 +1,13 @@
+.certificate-page { display: grid; gap: 24px; }
+.certificate-list { display: grid; gap: 24px; }
+.certificate-award { border-top: 4px solid #3157cc; overflow-wrap: anywhere; }
+.certificate-award .form { max-width: 560px; }
+.certificate-details { display: grid; gap: 18px; }
+.certificate-details dt { font-size: 13px; color: #526079; margin-bottom: 4px; }
+.certificate-details dd { margin: 0; font-weight: 600; }
+.certificate-page header p { max-width: 620px; line-height: 1.6; }
+.certificate-actions { display: flex; gap: 16px 32px; flex-wrap: wrap; }
+.certificate-actions a { padding-block: 8px; }
+@media (max-width: 540px) {
+  .certificate-actions { flex-direction: column; gap: 8px; }
+}

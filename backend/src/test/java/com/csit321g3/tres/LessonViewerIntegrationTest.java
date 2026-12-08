@@ -143,7 +143,9 @@ class LessonViewerIntegrationTest {
         assertEquals(1, completions.count());
         mvc.perform(get(path).with(as(teacher))).andExpect(jsonPath("$[0].completed").value(true));
         mvc.perform(get(path).with(as(teacher()))).andExpect(jsonPath("$[0].completed").value(false));
-        mvc.perform(get("/api/module-progress/mine").with(as(teacher))).andExpect(jsonPath("$.modules").isEmpty());
+        mvc.perform(get("/api/module-progress/mine").with(as(teacher)))
+            .andExpect(jsonPath("$.modules.length()").value(1))
+            .andExpect(jsonPath("$.modules[0].status").value("COMPLETED"));
         mvc.perform(delete("/api/lessons/" + id)).andExpect(status().isNoContent());
         assertEquals(0, completions.count());
     }

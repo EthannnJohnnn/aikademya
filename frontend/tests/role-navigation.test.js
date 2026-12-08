@@ -24,9 +24,9 @@ test("role defaults and navigation respect individual and combined assignments",
   assert.equal(homeFor(teacher), "/dashboard");
   assert.equal(homeFor(admin), "/admin/dashboard");
   assert.equal(homeFor(both), "/admin/dashboard");
-  assert.deepEqual(navigationFor(teacher).map(item => item.path), ["/dashboard", "/account", "/diagnostic", "/modules"]);
+  assert.deepEqual(navigationFor(teacher).map(item => item.path), ["/dashboard", "/account", "/diagnostic", "/modules", "/certificates"]);
   assert.deepEqual(navigationFor(admin).map(item => item.path), ["/admin/dashboard", "/account"]);
-  assert.equal(navigationFor(both).length, 5);
+  assert.equal(navigationFor(both).length, 6);
   for (const roles of [[], null, ["Unsupported"], [null], [{ roleName: "Administrator" }], ["ROLE_ADMIN"], ["teacher"]]) {
     assert.equal(homeFor({ roles }), "/access-denied");
     assert.deepEqual(navigationFor({ roles }), []);

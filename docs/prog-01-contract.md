@@ -6,7 +6,9 @@ ClickUp: https://app.clickup.com/t/1300440000010246/14yqt4488rc
 
 On 7 December 2026 Ethan approved finishing the dashboard using ADMIN-01's
 recorded module statuses and recording automatic lesson/activity completion as
-a follow-up. This is a partial delivery of issue #33: use `Refs #33`, not `Closes`.
+a follow-up. On 8 December he approved the lesson integration below. Scenario
+completion remains deferred; use `Refs #33` until the issue's remaining criteria
+are completed or explicitly moved into an agreed follow-up.
 
 ## Read contract
 
@@ -58,16 +60,54 @@ Existing POST can still create duplicate module links; display deduplication is
 not an activity-level idempotency mechanism. Do not treat a repeated module PUT
 test as proof of lesson/activity completion integration.
 
-## Learning integration follow-up
+## Approved lesson integration
 
-Cayl's MOD-02 (#27) and MOD-03 (#28) need an agreed event contract with Ethan:
-activity identifiers, completion rules, repeated-event handling and mapping
-activities to module completion. Those producers are absent from this checkout.
-No activity schema or scoring rule is invented here. The dashboard will display
-recorded module changes on its next load/refresh once a producer uses the agreed
-contract. Automatic lesson/scenario updates and repeated activity-completion
-requests remain unverified and keep issue #33 open.
+Reuse MOD-02's session- and CSRF-protected
+`PUT /api/modules/{moduleId}/lessons/{lessonId}/completion` (204, no response body).
+No new client payload, endpoint or schema is required. The backend resolves the
+teacher from the session and validates the lesson's module and current Teacher role.
 
-Shared files: teacher DashboardPage entry, frontend README, architecture and the
-test-only school browser launcher's permitted loopback origins. Existing app
-routes, security policy, registration/recovery and module/lesson UI are preserved.
+- All current lessons in a module are required. Text or an image counts as content;
+  a title-only lesson cannot receive its first completion mark (409).
+- Opening or reading a lesson writes nothing. The first saved completion creates
+  a missing module-progress record. With lessons remaining it becomes IN_PROGRESS;
+  all lessons completed with content makes it COMPLETED, including a single-lesson
+  module. An empty module never auto-completes.
+- Persist the lesson mark and aggregate status in one transaction. Lock the teacher
+  before the lesson so simultaneous marks on different lessons cannot create
+  duplicate progress rows or miss the final transition. Retries return 204 without
+  duplicate marks; an unchanged aggregate preserves its timestamp.
+- Preserve existing COMPLETED statuses, including manual and historical records.
+  Adding, editing, moving or removing content does not revoke recorded completion.
+  This is self-reported learning completion, not an assessment of mastery.
+- Keep historical duplicate progress IDs. Read the highest recorded status and,
+  when advancing, update the lowest-ID row. Existing dashboard deduplication remains
+  unchanged. This does not make the separate legacy POST deduplicate its writes.
+- On application startup, reconcile existing lesson marks in batches of 100
+  teacher/module pairs. Each pair uses its own transaction and the same teacher
+  lock. Repeated startup runs preserve unchanged statuses and timestamps.
+- Dashboards show the saved status on their next load/refresh. Content-authoring
+  changes alone do not recalculate incomplete progress immediately; the next
+  completion request or startup reconciliation does. No live-update channel is added.
+
+The existing explicit module-progress CRUD contract remains unchanged. Its manual
+updates/deletes remain possible; automatic reconciliation only advances statuses
+and does not invent missing individual lesson marks from a manual COMPLETED row.
+No certificate issuance rules are changed: the certificate feature consumes the
+same recorded COMPLETED status and retains its existing issued snapshots.
+
+## Remaining coordination
+
+Scenarios are excluded from required lesson aggregation for this delivery. Ethan
+and Cayl still need to agree on MOD-03 (#28)'s qualifying completion/submission
+rule before wiring it into module progress. Do not infer a pass score or mark
+scenario responses complete from viewing. Christian's diagnostic scoring and
+PATH-01 recommendations remain separate.
+
+See [integration evidence and handoff](prog-01-integration-review.md). Ask Cayl
+to review the lesson connection; formal reviewer assignment remains with the team.
+
+This integration touches LessonViewerService, UserRepository,
+ModuleProgressRepository and LessonCompletionRepository, adds the aggregation
+service/startup reconciler, and updates tests and contracts. Existing app routes,
+security policy, registration/recovery and module/lesson UI are preserved.
