@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { getDiagnosticResultSummary } from "../api/diagnosticApi";
 import DiagnosticResultContent from "../components/DiagnosticResultContent";
 import "./diagnostic-results.css";
@@ -31,7 +31,16 @@ export default function DiagnosticResultsPage() {
           <button className="secondary-button" type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button>
         </div>
       ) : null}
-      {!loading && state.result ? <DiagnosticResultContent result={state.result} /> : null}
+      {!loading && state.result ? (
+        <>
+          <DiagnosticResultContent result={state.result} />
+          <div className="diagnostic-results-actions">
+            <Link className="secondary-button" to={"/pathway/" + encodeURIComponent(resultId)}>
+              View personalized learning pathway
+            </Link>
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

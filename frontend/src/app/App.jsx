@@ -17,6 +17,7 @@ import { TEACHER, ADMINISTRATOR } from "../features/auth/lib/roleAccess";
 import SchoolDashboardPage from "../features/school/pages/SchoolDashboardPage";
 import CertificatePage from "../features/certificates/pages/CertificatePage";
 import ContentManagementPage from "../features/content-admin/pages/ContentManagementPage";
+import PersonalizedPathwayPage from "../features/pathway/pages/PersonalizedPathwayPage";
 
 export default function App() {
   return (
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="/recommended-modules/:resultId" element={<RecommendedModulesPage />} />
             <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
             <Route path="/diagnostic/results/:resultId" element={<DiagnosticResultsPage />} />
+            <Route path="/pathway/:resultId" element={<PersonalizedPathwayPage />} />
           </Route>
           <Route element={<RoleRoute roles={[ADMINISTRATOR]} />}>
             <Route path="/admin/dashboard" element={<SchoolDashboardPage />} />
