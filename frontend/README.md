@@ -30,6 +30,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 | Route | Permitted roles | Status |
 | --- | --- | --- |
 | `/dashboard` | `Teacher` | Persisted own-module progress, completion summary and module links |
+| `/certificates` | `Teacher` | Recorded-status eligibility, immutable module certificates and PDF download; see [contract](../docs/prog-02-contract.md) |
 | `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages with ordered lessons and saved lesson completion |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
 | `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |
@@ -91,11 +92,13 @@ Requests use `credentials: "include"`. Auth CORS accepts the explicitly configur
 Use the same hostname for frontend and backend (for example, both `localhost`)
 so SameSite cookies work; mixing localhost and 127.0.0.1 is cross-site.
 The security filter chain covers authentication, school reporting, module progress,
-and [module lesson reads and completion](../docs/mod-02-contract.md).
+[module lesson reads and completion](../docs/mod-02-contract.md), and
+[certificate issuance and downloads](../docs/prog-02-contract.md).
 Marking lessons complete now advances the persisted module status. The teacher
 and school dashboards show the change when loaded or refreshed. All current
 lessons are required; scenario completion is deferred. See the
 [PROG-01 integration contract](../docs/prog-01-contract.md).
+Legacy `/api/certificates/**` CRUD remains blocked.
 Unscoped user/user-role/role/school management CRUD routes are blocked; registration
 still uses its dedicated endpoint. Other CRUD authorization remains separate work.
 See [ADMIN-01 contract](../docs/admin-01-contract.md) for access and compatibility details.

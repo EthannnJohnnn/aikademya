@@ -9,6 +9,9 @@ public interface UserRepository
     @org.springframework.data.jpa.repository.Query("select u from User u where u.userId = :id")
     java.util.Optional<User> lockForProgressUpdate(Integer id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from User u where u.userId = :id")
+    java.util.Optional<User> lockForCertificateIssuance(Integer id);
     java.util.List<User> findByEmailIgnoreCase(String email);
 
     @org.springframework.data.jpa.repository.Query("""

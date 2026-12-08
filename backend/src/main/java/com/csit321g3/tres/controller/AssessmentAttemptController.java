@@ -3,10 +3,13 @@ package com.csit321g3.tres.controller;
 import com.csit321g3.tres.dto.AssessmentAttemptRequest;
 import com.csit321g3.tres.dto.QuestionnaireSubmissionRequest;
 import com.csit321g3.tres.dto.QuestionnaireSubmissionResponse;
+import com.csit321g3.tres.dto.DiagnosticResultSummaryResponse;
 import com.csit321g3.tres.entity.AssessmentAttempt;
 import com.csit321g3.tres.service.AssessmentAttemptService;
+import com.csit321g3.tres.service.DiagnosticEvaluationService;
 import com.csit321g3.tres.service.ResponseService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,10 +20,13 @@ import java.util.List;
 public class AssessmentAttemptController {
     private final AssessmentAttemptService service;
     private final ResponseService responseService;
+    private final DiagnosticEvaluationService evaluationService;
 
-    public AssessmentAttemptController(AssessmentAttemptService service, ResponseService responseService) {
+    public AssessmentAttemptController(AssessmentAttemptService service, ResponseService responseService,
+            DiagnosticEvaluationService evaluationService) {
         this.service = service;
         this.responseService = responseService;
+        this.evaluationService = evaluationService;
     }
 
     @GetMapping
@@ -33,6 +39,12 @@ public class AssessmentAttemptController {
     public ResponseEntity<List<QuestionnaireSubmissionResponse>> submitResponses(
             @PathVariable Integer id, @Valid @RequestBody QuestionnaireSubmissionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(responseService.submit(id, request));
+    }
+
+    @PostMapping("/{id}/diagnostic-result")
+    public DiagnosticResultSummaryResponse evaluate(
+            @PathVariable Integer id, Authentication authentication) {
+        return evaluationService.evaluateAttempt(id, (Integer) authentication.getPrincipal());
     }
 
     @PostMapping

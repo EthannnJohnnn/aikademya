@@ -14,8 +14,12 @@ public class DiagnosticResult {
     @JoinColumn(name = "attempt_id", nullable = false)
     private AssessmentAttempt attempt;
 
-    @Column(name = "total_score", nullable = false)
+    @Column(name = "total_score")
     private java.math.BigDecimal totalScore;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "evaluation_status")
+    private EvaluationStatus evaluationStatus;
 
     public DiagnosticResult() {}
 
@@ -25,4 +29,6 @@ public class DiagnosticResult {
     public void setAttempt(AssessmentAttempt value) { this.attempt = value; }
     public java.math.BigDecimal getTotalScore() { return totalScore; }
     public void setTotalScore(java.math.BigDecimal value) { this.totalScore = value; }
+    public EvaluationStatus getEvaluationStatus() { return evaluationStatus; }
+    public void setEvaluationStatus(EvaluationStatus value) { this.evaluationStatus = value; }
 }

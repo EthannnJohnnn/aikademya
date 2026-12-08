@@ -165,6 +165,13 @@ Example scenario question returned by
 `questionType` field with values `STANDARD` or `SCENARIO`. The response
 submission format remains `{ "questionId": 14, "choiceId": 41 }`; the backend
 persists that selected choice against its scenario question and competency.
+Those question requests may also include `choicePoints`, an optional array aligned
+by position with `choices`. When present, it must provide a non-negative rubric
+point value for every choice. Values come from the approved questionnaire rubric;
+they are not sent back in the teacher-facing question payload. A question without
+complete point values remains recorded but is not scoreable. Scenario questions
+remain unevaluated even if point values are present until a scenario rubric is
+approved.
 The nullable `questions.question_type` string column allows Hibernate to add it
 to an existing database without failing on legacy rows. On startup, the backend
 backfills null values to `STANDARD`; entity reads also treat a legacy null as
