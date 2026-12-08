@@ -40,22 +40,28 @@ Example list response for the requesting teacher:
 [{"id":31,"title":"Verify a claim","contentText":"Compare the claim with its original source.","imageUrl":null,"imageAlt":null,"lessonOrder":1,"completed":true}]
 ```
 
-A malformed or nonpositive ID returns 400. A missing session on GET returns 401. Missing Teacher permission or a missing/invalid CSRF token on PUT returns 403. An unknown module or a lesson outside the specified module returns 404. A first mark on a lesson with neither text nor image returns 409. Reading or navigating never writes a completion. A write locks the lesson and checks the unique teacher/lesson pair before inserting, so overlapping retries produce one record. The viewer displays Completed after server confirmation and allows retry after a failed save.
+A malformed or nonpositive ID returns 400. A missing session on GET returns 401. Missing Teacher permission or a missing/invalid CSRF token on PUT returns 403. An unknown module or a lesson outside the specified module returns 404. A first mark on a lesson with neither text nor image returns 409. Reading or navigating never writes a completion. A write locks the teacher before the lesson and checks the unique teacher/lesson pair before inserting, so overlapping retries produce one record and module aggregation is serialized. The viewer displays Completed after server confirmation and allows retry after a failed save.
 
-## Proposed module progress contract for Ethan
+## Approved module progress integration
 
-The implemented lesson mark is a self-report. PROG-01 reads persisted module status from `GET /api/module-progress/mine`. MOD-02 writes only the individual lesson mark. Ethan and Cayl still need to agree how to translate activities into that module status. [PROG-01 contract](prog-01-contract.md) · [PR #42](https://github.com/EthannnJohnnn/aikademya/pull/42)
+On 8 December 2026 Ethan approved using all current lessons as the required set.
+The completion PUT now saves the lesson mark and advances module progress in one
+transaction. It creates a missing progress row, sets IN_PROGRESS while lessons
+remain, and sets COMPLETED when every lesson has content and a saved completion.
+Empty modules cannot auto-complete. Reading alone does not write progress.
 
-| Decision | Proposal for review |
-| --- | --- |
-| Activity identity | Use a typed key `(LESSON or SCENARIO, activityId: Long)`. Resolve a lesson's module from its FK and a scenario's module through its parent lesson. Validate the requested module on every write. |
-| Teacher identity and repeat events | Use the authenticated teacher's Integer ID. Keep one completed fact per teacher and typed activity. Reuse the MOD-02 lesson row. For MOD-03, persist a scenario fact only once its agreed success condition is met. A repeated event acknowledges the existing fact without advancing counts or timestamps. |
-| Not Started | A tracked module with no completed required activities starts at NOT_STARTED. Preserve PROG-01's legacy null handling. Opening the viewer has no effect. |
-| In Progress | The first qualifying activity moves the module to IN_PROGRESS when required activities remain. Confirm whether first activity should create a module link for an untracked teacher. |
-| Completed | With a nonempty, approved set of required activities, advance to COMPLETED when all are complete. A single required activity could take a module directly to COMPLETED. An empty module should never complete automatically. |
-| Integration | After agreement, update the activity fact and aggregate on the server in one transaction. Reconcile pre-existing lesson facts and historical duplicate module links before enabling writes. Serialize aggregate updates per teacher/module. Write the existing status and server timestamp only on transition. The dashboard can keep reading its existing endpoint on refresh. |
+Existing COMPLETED statuses are preserved after content changes. Repeated marks
+do not inflate counts or refresh unchanged timestamps. Startup reconciliation
+processes pre-existing lesson marks, preserving historical progress IDs and using
+the highest recorded duplicate status. This remains self-reported completion.
 
-**Decisions still open.** Ethan and Cayl should confirm who defines required lessons and scenarios, whether a scenario needs a submission or a passing result, whether completion can regress after content edits or moves, and how manual or duplicate module records interact with derived progress. Agree on the canonical module row and concurrent first-link creation, then verify repeated and simultaneous lesson/scenario events against both dashboards. Issue #27 retains `Refs #27` pending the shared integration decision. [MOD-03 #28](https://github.com/EthannnJohnnn/aikademya/issues/28)
+The existing viewer API and payloads are unchanged. The teacher and school
+dashboards read the updated status on load/refresh. Scenario completion and
+scoring are excluded until MOD-03's qualifying rule is agreed. See the
+[PROG-01 contract](prog-01-contract.md) for exact rules, legacy CRUD compatibility,
+content-edit behavior and [integration evidence](prog-01-integration-review.md).
+The shared lesson connection is ready for peer review; issue closure remains a
+human check against the full agreed criteria.
 
 ## Proposed competency mapping for Christian
 
