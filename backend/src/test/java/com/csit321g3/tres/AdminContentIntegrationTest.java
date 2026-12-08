@@ -1,0 +1,224 @@
+package com.csit321g3.tres;
+
+import com.csit321g3.tres.entity.*;
+import com.csit321g3.tres.repository.*;
+import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:h2:mem:admin02-integration",
+    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.jpa.show-sql=false"
+})
+class AdminContentIntegrationTest {
+    @Autowired WebApplicationContext context;
+    @Autowired UserRepository users;
+    @Autowired RoleRepository roles;
+    @Autowired UserRoleRepository assignments;
+    @Autowired CompetencyModuleRepository mappings;
+    MockMvc mvc;
+    User admin;
+    User teacher;
+
+    @BeforeEach void setup() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        admin = userWithRole("Administrator");
+        teacher = userWithRole(Role.TEACHER);
+    }
+
+    User userWithRole(String roleName) {
+        Role role = roles.findFirstByRoleNameIgnoreCaseOrderByRoleIdAsc(roleName).orElseGet(() -> {
+            Role created = new Role();
+            created.setRoleName(roleName);
+            return roles.save(created);
+        });
+        User user = new User();
+        user.setEmail(java.util.UUID.randomUUID() + "@example.test");
+        users.save(user);
+        UserRole link = new UserRole();
+        link.setUser(user);
+        link.setRole(role);
+        assignments.save(link);
+        return user;
+    }
+
+    RequestPostProcessor as(User user) {
+        return authentication(new UsernamePasswordAuthenticationToken(user.getUserId(), null, List.of()));
+    }
+
+    @Test void enforcesAdministratorAuthorizationCsrfAndCorsOnContentManagement() throws Exception {
+        mvc.perform(get("/api/admin/content/modules")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/content/modules").with(as(teacher))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/content/modules").with(as(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"No CSRF\"}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(options("/api/admin/content/modules")
+                .header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "DELETE")
+                .header("Access-Control-Request-Headers", "Content-Type, X-CSRF-TOKEN"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+        mvc.perform(options("/api/admin/content/modules")
+                .header("Origin", "https://untrusted.test")
+                .header("Access-Control-Request-Method", "GET"))
+            .andExpect(status().isForbidden());
+        // Platform-wide Administrator without a school assignment can manage learning content
+        mvc.perform(get("/api/admin/content/modules").with(as(admin)))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    @Test void managesModulesLessonsAndInteractiveScenariosWithValidationAndDeleteGuards() throws Exception {
+        // Validation check
+        mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"   \"}"))
+            .andExpect(status().isBadRequest());
+
+        // Create & update module
+        String modBody = mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Responsible AI\",\"description\":\"Initial description\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.lessonCount").value(0))
+            .andReturn().getResponse().getContentAsString();
+        long moduleId = ((Number) JsonPath.read(modBody, "$.id")).longValue();
+
+        mvc.perform(put("/api/admin/content/modules/" + moduleId).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Responsible and Ethical Use of AI\",\"description\":\"Updated description\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Responsible and Ethical Use of AI"))
+            .andExpect(jsonPath("$.description").value("Updated description"));
+
+        // Create & update lesson
+        String lessonBody = mvc.perform(post("/api/admin/content/lessons").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"moduleId\":" + moduleId + ",\"title\":\"Transparency in grading\","
+                    + "\"contentText\":\"Explain AI usage clearly.\",\"imageUrl\":\"https://example.test/img.png\","
+                    + "\"imageAlt\":\"Diagram\",\"lessonOrder\":1}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.scenarioCount").value(0))
+            .andReturn().getResponse().getContentAsString();
+        long lessonId = ((Number) JsonPath.read(lessonBody, "$.id")).longValue();
+
+        mvc.perform(put("/api/admin/content/lessons/" + lessonId).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"moduleId\":" + moduleId + ",\"title\":\"Transparency in classroom AI\","
+                    + "\"contentText\":\"Explain AI policies clearly.\",\"lessonOrder\":2}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Transparency in classroom AI"))
+            .andExpect(jsonPath("$.lessonOrder").value(2));
+
+        // Create & update interactive scenario with options & feedback
+        String scenarioJson = "{\"lessonId\":" + lessonId + ",\"title\":\"Student essay check\","
+            + "\"situation\":\"A student turns in an AI-assisted outline.\",\"prompt\":\"What should you do?\","
+            + "\"scenarioOrder\":1,\"options\":["
+            + "{\"label\":\"Discuss acceptable use and ask for revision notes\",\"feedback\":\"Promotes integrity and learning.\",\"recommended\":true,\"optionOrder\":1},"
+            + "{\"label\":\"Fail the student immediately without conversation\",\"feedback\":\"Discuss expectations first.\",\"recommended\":false,\"optionOrder\":2}"
+            + "]}";
+        String scenarioBody = mvc.perform(post("/api/admin/content/scenarios").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(scenarioJson))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.options.length()").value(2))
+            .andExpect(jsonPath("$.options[0].feedback").value("Promotes integrity and learning."))
+            .andExpect(jsonPath("$.options[0].recommended").value(true))
+            .andReturn().getResponse().getContentAsString();
+        long scenarioId = ((Number) JsonPath.read(scenarioBody, "$.id")).longValue();
+
+        mvc.perform(get("/api/admin/content/lessons/" + lessonId + "/scenarios").with(as(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(scenarioId))
+            .andExpect(jsonPath("$[0].options[0].recommended").value(true));
+
+        // Deletion guards return 409 while children exist
+        mvc.perform(delete("/api/admin/content/lessons/" + lessonId).with(as(admin)).with(csrf()))
+            .andExpect(status().isConflict());
+        mvc.perform(delete("/api/admin/content/modules/" + moduleId).with(as(admin)).with(csrf()))
+            .andExpect(status().isConflict());
+
+        // Delete bottom-up succeeds cleanly
+        mvc.perform(delete("/api/admin/content/scenarios/" + scenarioId).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/content/lessons/" + lessonId).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/content/modules/" + moduleId).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test void managesCompetencyModuleMappingsAndServesOrderedPath01Endpoint() throws Exception {
+        String compBody = mvc.perform(post("/api/admin/content/competencies").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Prompt Construction\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        int competencyId = ((Number) JsonPath.read(compBody, "$.competencyId")).intValue();
+
+        String modABody = mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Effective Prompt Engineering for Teachers\",\"description\":\"Craft clear prompts.\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long modA = ((Number) JsonPath.read(modABody, "$.id")).longValue();
+
+        String modBBody = mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Prompt Foundations\",\"description\":\"Start with clear goals.\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long modB = ((Number) JsonPath.read(modBBody, "$.id")).longValue();
+
+        // Assign two modules out of order, then verify teacher PATH-01 read sorts by displayOrder asc
+        mvc.perform(put("/api/admin/content/competencies/" + competencyId + "/modules/" + modA).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":2}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.displayOrder").value(2));
+        mvc.perform(put("/api/admin/content/competencies/" + competencyId + "/modules/" + modB).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":1}"))
+            .andExpect(status().isOk());
+
+        // Teacher-scoped PATH-01 endpoint checks auth, role, 404, and exact response shape
+        mvc.perform(get("/api/competencies/" + competencyId + "/modules")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/competencies/999999/modules").with(as(teacher))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/competencies/" + competencyId + "/modules").with(as(teacher)))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(modB))
+            .andExpect(jsonPath("$[0].title").value("Prompt Foundations"))
+            .andExpect(jsonPath("$[0].description").value("Start with clear goals."))
+            .andExpect(jsonPath("$[0].displayOrder").value(1))
+            .andExpect(jsonPath("$[1].id").value(modA))
+            .andExpect(jsonPath("$[1].displayOrder").value(2));
+
+        // Update display order (upsert without duplicating) and remove mapping
+        mvc.perform(put("/api/admin/content/competencies/" + competencyId + "/modules/" + modA).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":1}"))
+            .andExpect(status().isOk());
+        mvc.perform(delete("/api/admin/content/competencies/" + competencyId + "/modules/" + modB).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/competencies/" + competencyId + "/modules").with(as(teacher)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(modA));
+
+        // Deleting a mapped module cleans up its competency link cleanly
+        mvc.perform(delete("/api/admin/content/modules/" + modA).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+        mvc.perform(get("/api/competencies/" + competencyId + "/modules").with(as(teacher)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isEmpty());
+    }
+}

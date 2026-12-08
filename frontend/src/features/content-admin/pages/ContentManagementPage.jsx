@@ -1,0 +1,161 @@
+import { useEffect, useState } from "react";
+import { contentAdminError, listAdminModules } from "../api/contentAdminApi";
+import ModulesLessonsTab from "../components/ModulesLessonsTab";
+import ScenariosTab from "../components/ScenariosTab";
+import CompetencyMappingsTab from "../components/CompetencyMappingsTab";
+import "./content-management.css";
+
+const TABS = [
+  { id: "modules", label: "Modules & Lessons" },
+  { id: "scenarios", label: "Interactive Scenarios" },
+  { id: "competencies", label: "Competency Mappings" },
+];
+
+export default function ContentManagementPage() {
+  const [activeTab, setActiveTab] = useState("modules");
+  const [attempt, setAttempt] = useState(0);
+  const [modulesState, setModulesState] = useState({
+    status: "loading",
+    items: [],
+    error: "",
+  });
+  const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    listAdminModules(controller.signal)
+      .then(items => {
+        if (active) setModulesState({ status: "ready", items, error: "" });
+      })
+      .catch(error => {
+        if (active && error.name !== "AbortError") {
+          setModulesState({
+            status: "error",
+            items: [],
+            error: contentAdminError(error, "load"),
+          });
+        }
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [attempt]);
+
+  function handleRetry() {
+    setFeedback(null);
+    setModulesState({ status: "loading", items: [], error: "" });
+    setAttempt(value => value + 1);
+  }
+
+  function handleFeedback(kind, text) {
+    setFeedback({ kind, text });
+  }
+
+  function handleModulesChanged(nextModules) {
+    setModulesState({ status: "ready", items: nextModules, error: "" });
+  }
+
+  return (
+    <div className="content-admin-page">
+      <header className="content-admin-header">
+        <div>
+          <span className="eyebrow">ADMINISTRATOR CONTENT STUDIO</span>
+          <h1>Learning content management</h1>
+          <p className="muted">
+            Create, organize, and update AIKademya learning modules, lessons, interactive scenarios,
+            and competency pathway mappings.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={modulesState.status === "loading"}
+          onClick={handleRetry}
+        >
+          Refresh content
+        </button>
+      </header>
+
+      {feedback && (
+        <div
+          className={`message ${feedback.kind === "error" ? "message-error" : "message-success"} content-admin-banner`}
+          role={feedback.kind === "error" ? "alert" : "status"}
+        >
+          <span>{feedback.text}</span>
+          <button
+            type="button"
+            className="admin-banner-dismiss"
+            aria-label="Dismiss notification"
+            onClick={() => setFeedback(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="admin-tabs" role="tablist" aria-label="Content management sections">
+        {TABS.map(tab => {
+          const isSelected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              id={`tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              aria-controls={`panel-${tab.id}`}
+              className={`admin-tab-button${isSelected ? " is-active" : ""}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {modulesState.status === "loading" ? (
+        <section className="settings-card admin-state-card" role="status" aria-busy="true">
+          <h2>Loading learning content</h2>
+          <p className="muted">Fetching modules, lessons, and content configuration…</p>
+        </section>
+      ) : modulesState.status === "error" ? (
+        <section className="settings-card admin-state-card" role="alert">
+          <h2>We couldn’t load learning content</h2>
+          <p className="message message-error">{modulesState.error}</p>
+          <button type="button" className="primary-button" onClick={handleRetry}>
+            Try again
+          </button>
+        </section>
+      ) : (
+        <div
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+          className="admin-tabpanel"
+        >
+          {activeTab === "modules" && (
+            <ModulesLessonsTab
+              modules={modulesState.items}
+              onModulesChanged={handleModulesChanged}
+              onFeedback={handleFeedback}
+            />
+          )}
+          {activeTab === "scenarios" && (
+            <ScenariosTab
+              modules={modulesState.items}
+              onFeedback={handleFeedback}
+            />
+          )}
+          {activeTab === "competencies" && (
+            <CompetencyMappingsTab
+              modules={modulesState.items}
+              onFeedback={handleFeedback}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
