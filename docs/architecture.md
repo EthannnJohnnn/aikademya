@@ -99,6 +99,15 @@ centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath
 the existing session guard. Backend permission enforcement remains separate.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
+PROG-02 provides Teacher-only `/certificates` with server eligibility, immutable
+per-module awards and PDF downloads through `/api/my-certificates`. Eligibility
+uses the teacher's persisted `COMPLETED` module status, explicitly self-reported
+rather than independently assessed proficiency. Owner and current database role
+checks apply to every API call; CSRF protects issuance. Recipient name, module
+title, UTC issuance timestamp and UUID are frozen on first issue. Legacy
+`/api/certificates/**` remains denied and old rows do not count as module awards.
+See [the approved PROG-02 contract](prog-02-contract.md).
+
 The teacher `/dashboard` reads `GET /api/module-progress/mine`, scoped to the
 current database user with a Teacher role (including users with both roles).
 It displays distinct tracked module statuses and rounded completed/total progress,

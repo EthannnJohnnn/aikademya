@@ -9,13 +9,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = "GET", data, signal, headers = {} } = {}) {
+export async function request(path, { method = "GET", data, signal, headers = {}, responseType = "json" } = {}) {
   let response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       method,
       credentials: "include",
-      headers: { Accept: "application/json", ...(data === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
+      headers: { Accept: responseType === "pdf" ? "application/pdf" : "application/json", ...(data === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       signal,
     });
@@ -29,6 +29,16 @@ export async function request(path, { method = "GET", data, signal, headers = {}
     throw new ApiError("The request could not be completed. Please try again.", { status: response.status });
   }
   let text;
+  if (responseType === "pdf") {
+    if (!response.headers.get("Content-Type")?.toLowerCase().startsWith("application/pdf")) {
+      throw new ApiError("The backend did not return a PDF. Please try again.", { code: "INVALID_RESPONSE" });
+    }
+    try { return await response.blob(); }
+    catch (cause) {
+      if (cause.name === "AbortError") throw cause;
+      throw new ApiError("The download was interrupted. Please try again.", { code: "NETWORK_ERROR", cause });
+    }
+  }
   try {
     text = await response.text();
   } catch (cause) {
