@@ -34,6 +34,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 | `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages with ordered lessons and saved lesson completion |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
 | `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |
+| `/admin/content` | `Administrator` | Learning content management (modules, lessons, interactive scenarios, competency mappings); see [ADMIN-02 contract](../docs/admin-02-contract.md) |
 | `/account` | Either role | Existing account page; account API remains pending |
 | `/access-denied` | Any authenticated session | Recovery guidance and logout |
 
@@ -92,6 +93,7 @@ Requests use `credentials: "include"`. Auth CORS accepts the explicitly configur
 Use the same hostname for frontend and backend (for example, both `localhost`)
 so SameSite cookies work; mixing localhost and 127.0.0.1 is cross-site.
 The security filter chain covers authentication, school reporting, module progress,
+[learning content management and competency-module reads](../docs/admin-02-contract.md),
 [module lesson reads and completion](../docs/mod-02-contract.md), and
 [certificate issuance and downloads](../docs/prog-02-contract.md).
 Marking lessons complete now advances the persisted module status. The teacher

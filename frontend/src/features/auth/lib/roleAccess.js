@@ -5,6 +5,7 @@ export const ADMINISTRATOR = "Administrator";
 export const navigationItems = [
   { path: "/dashboard", label: "Teacher Dashboard", roles: [TEACHER] },
   { path: "/admin/dashboard", label: "School Dashboard", roles: [ADMINISTRATOR] },
+  { path: "/admin/content", label: "Content Management", roles: [ADMINISTRATOR] },
   { path: "/account", label: "Account Settings", roles: [TEACHER, ADMINISTRATOR] },
   { path: "/diagnostic", label: "Diagnostic", roles: [TEACHER] },
   { path: "/modules", label: "Learning Modules", roles: [TEACHER] },

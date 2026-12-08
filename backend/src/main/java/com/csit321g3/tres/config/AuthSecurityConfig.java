@@ -44,9 +44,12 @@ public class AuthSecurityConfig {
         source.registerCorsConfiguration("/api/my-certificates/**", cors);
         source.registerCorsConfiguration("/api/assessment-attempts/*/diagnostic-result", cors);
         source.registerCorsConfiguration("/api/diagnostic-results/**", cors);
+        source.registerCorsConfiguration("/api/my-learning-pathways/**", cors);
+        source.registerCorsConfiguration("/api/competencies/*/modules", cors);
         CorsConfiguration progressCors = new CorsConfiguration(cors);
         progressCors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         source.registerCorsConfiguration("/api/module-progress/**", progressCors);
+        source.registerCorsConfiguration("/api/admin/content/**", progressCors);
         String viewerPath = "/api/modules/*/lessons/**";
         CorsConfiguration viewerCors = new CorsConfiguration(cors);
         viewerCors.setAllowedMethods(List.of("GET", "PUT", "OPTIONS"));
@@ -58,7 +61,9 @@ public class AuthSecurityConfig {
         http.securityMatcher("/api/auth/**", "/api/school-dashboard/**", "/api/module-progress/**", viewerPath,
                 "/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**",
                 "/api/certificates/**", "/api/my-certificates/**",
-                "/api/assessment-attempts/*/diagnostic-result", "/api/diagnostic-results/**")
+                "/api/assessment-attempts/*/diagnostic-result", "/api/diagnostic-results/**",
+                "/api/my-learning-pathways/**",
+                "/api/competencies/*/modules", "/api/admin/content/**")
             .cors(config -> config.configurationSource(source))
             .csrf(config -> config.csrfTokenRepository(csrfTokens))
             .securityContext(config -> config.securityContextRepository(contexts))

@@ -24,4 +24,13 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     Optional<Lesson> findLockedByIdAndModuleId(Long id, Long moduleId);
 
     Optional<Lesson> findByIdAndModuleId(Long id, Long moduleId);
+
+    long countByModuleId(Long moduleId);
+
+    @Query("""
+        select l from Lesson l
+        where l.module.id = :moduleId
+        order by l.lessonOrder asc nulls last, l.id asc
+        """)
+    List<Lesson> findOrderedByModuleId(Long moduleId);
 }

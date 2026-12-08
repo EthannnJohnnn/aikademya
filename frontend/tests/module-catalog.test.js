@@ -9,6 +9,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 after(() => server.close());
 const { getModules, getModule } = await server.ssrLoadModule("/src/features/modules/api/moduleApi.js");
 const { default: ModuleCard } = await server.ssrLoadModule("/src/features/modules/components/ModuleCard.jsx");
+const { default: RecommendedModuleList } = await server.ssrLoadModule("/src/features/pathway/components/RecommendedModuleList.jsx");
 
 test("catalog and detail reads use the module endpoints and carry session credentials", async t => {
   const module = { id: 7, title: "Foundations", description: "Recognize AI in the classroom." };
@@ -32,4 +33,18 @@ test("each module card links its title to its own detail page and handles legacy
   assert.match(render("Learn AI"), /href="\/modules\/7"[^>]*>Foundations<\/a>/);
   assert.match(render("Learn AI"), /Learn AI/);
   assert.match(render(null), /No description available/);
+});
+
+test("recommended module list renders loading, error, empty, and module-card states", () => {
+  const render = props => renderToStaticMarkup(React.createElement(MemoryRouter, null,
+    React.createElement(RecommendedModuleList, props)));
+
+  assert.match(render({ loading: true }), /Loading recommended modules/);
+  assert.match(render({ error: new Error("API unavailable"), onRetry: () => {} }), /role="alert"/);
+  assert.match(render({ error: new Error("API unavailable"), onRetry: () => {} }), /Try again/);
+  assert.match(render({ modules: [] }), /No recommended modules yet/);
+  assert.match(render({ modules: [], emptyMessage: "No scored competencies yet." }), /No scored competencies yet/);
+  const html = render({ modules: [{ id: 9, title: "Responsible AI", description: "Use AI transparently." }] });
+  assert.match(html, /href="\/modules\/9"[^>]*>Responsible AI<\/a>/);
+  assert.match(html, /Use AI transparently/);
 });

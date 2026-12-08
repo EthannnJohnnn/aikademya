@@ -31,7 +31,7 @@ test("results show score levels and scenario responses as unevaluated", () => {
     } })));
 
   for (const expected of ["AI Literacy", "62.5%", "Prompt Construction", "55.0%", "IMPROVEMENT",
-    "scenario response(s) recorded, not scored", 'href="/modules"']) {
+    "scenario response(s) recorded, not scored", 'href="/recommended-modules/19"', "View recommended modules", 'href="/modules"']) {
     assert.ok(html.includes(expected), `Missing ${expected}`);
   }
   assert.ok(html.includes("not counted as zero"));
