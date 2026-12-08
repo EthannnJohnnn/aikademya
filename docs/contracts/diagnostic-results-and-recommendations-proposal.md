@@ -1,19 +1,14 @@
 # DIAG-03 and PATH-01 results/recommendation contract proposal
 
-- Status: **DIAG-03 result summary is implemented on its feature branch; PATH-01 frontend consumes the confirmed result and mapping contracts; rubric points and ADMIN-02 associations remain dependencies**
+- Status: **DIAG-03 summary and results page are on main after PR #43; PATH-01 consumes that result contract; ADMIN-02 mapping API and approved rubric values remain dependencies**
 - DIAG-03 issue: https://github.com/EthannnJohnnn/aikademya/issues/23
 - PATH-01 issue: https://github.com/EthannnJohnnn/aikademya/issues/41
 - Owner: Christian Jake Alalim
-- Scope: Record the confirmed score handling and recommendation rules, plus proposed response payloads. This document does not replace the approved questionnaire rubric and does not claim the APIs are implemented.
+- Scope: Record the confirmed scoring and recommendation rules, payload examples, and integration status. This supplements the canonical DIAG-03 contract and does not replace the approved questionnaire rubric; examples are illustrative.
 
-## Current repository constraints
+## Current implementation status
 
-- `QuestionChoice` stores a label and position, but no rubric points.
-- `CompetencyScore` links a result and competency, but stores no numeric score or level.
-- `DiagnosticResult` stores a `totalScore`, but the current CRUD request accepts it from the client and does not calculate competency results.
-- Scenario responses are persisted with a selected choice, but there is no agreed scenario scoring rubric.
-- `LearningPathway` links a user and diagnostic result; `PathwayModule` links a pathway and a module. Existing CRUD reads are not a safe current-teacher recommendation API and do not define the competency-to-module mapping.
-- Existing teacher identity is available through the session/auth layer, but result and pathway ownership checks must be added to any new user-facing endpoints.
+DIAG-03 evaluation and the authenticated summary endpoint are merged to `main` in PR #43. The canonical API, scoring, authorization, and migration details are recorded in [`diagnostic-results.md`](./diagnostic-results.md). The PATH-01 frontend consumes that summary. The persistent competency-to-module mapping endpoint remains an ADMIN-02 dependency; actual rubric points also still need to be populated from the approved questionnaire content.
 
 ## Confirmed scoring behavior
 
@@ -33,9 +28,9 @@
 
 The approved requirements/questionnaire rubric supplies per-answer earned and maximum points. That rubric content and how its point assignments are represented in question data still need to be identified before implementation.
 
-## Proposed DIAG-03 response
+## DIAG-03 response
 
-Candidate authenticated endpoint: `GET /api/diagnostic-results/{resultId}/summary`.
+Authenticated endpoint: `GET /api/diagnostic-results/{resultId}/summary`.
 
 - The backend verifies the result belongs to the signed-in teacher through its assessment attempt.
 - Do not accept a client-supplied teacher/user ID.
@@ -124,4 +119,4 @@ Example:
 
 ## Implementation boundary
 
-The PATH-01 frontend route and client-side recommendation flow are implemented against the agreed DIAG-03 summary and ADMIN-02 mapping contracts. They are not yet verified against merged/live backend implementations: PATH-01's mapping integration remains dependent on ADMIN-02 delivering persistent associations and the endpoint, and result calculation needs approved rubric point values populated in question data. The DIAG-03 results page must link to `/recommended-modules/{resultId}` when the route is integrated. Until those dependencies land, do not claim the full feature is end-to-end integrated or mark the linked issues Done.
+The PATH-01 frontend route and client-side recommendation flow are implemented against the agreed DIAG-03 summary and ADMIN-02 mapping contracts. They are not yet verified against merged/live backend implementations: PATH-01's mapping integration remains dependent on ADMIN-02 delivering persistent associations and the endpoint, and result calculation needs approved rubric point values populated in question data. The DIAG-03 results page now links to `/recommended-modules/{resultId}`. Until those dependencies land, do not claim the full feature is end-to-end integrated or mark the linked issues Done.
