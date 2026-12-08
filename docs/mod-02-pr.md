@@ -13,7 +13,7 @@ Teachers can open a module, read its lessons in order, move between them, and sa
 ## Scope
 
 - Extend existing lesson CRUD with optional text, an HTTPS image, alternative text and display order. Serve a module's lessons with the signed-in teacher's completion state.
-- Extend the MOD-01 detail page with previous/next controls, a server-confirmed completion button and recovery for unavailable content or failed requests.
+- Extend the MOD-01 detail page with a responsive two-column lesson outline and reader workspace, in-module lesson progress bar, smart resume to the first incomplete lesson (`?lesson=<id>` sync + resume shortcut), previous/next controls with adjacent lesson title hints, a server-confirmed completion button, and recovery for unavailable content or failed requests.
 - Defer cross-activity module status transitions and competency mapping approval. [Integration proposals](mod-02-contract.md)
 
 ## Verification
@@ -21,11 +21,11 @@ Teachers can open a module, read its lessons in order, move between them, and sa
 | Check / command | Environment | Expected result | Actual result / evidence |
 | --- | --- | --- | --- |
 | `.\mvnw.cmd "-Dspring.datasource.url=jdbc:h2:mem:mod02-suite" "-Dspring.jpa.hibernate.ddl-auto=create-drop" test` | `backend/`, Java 21, isolated H2 | CRUD and the new viewer work for existing and new data | Pass. 39 tests. A dedicated update-mode test starts from the old table and reads its existing row. Viewer tests cover scoping, ordering, legacy PUT, validation, missing records, CSRF, role checks, concurrent and repeated completion, and deletion. |
-| `node --test tests/*.test.js` | `frontend/`, Node 26 | All frontend suites pass | Pass. 41 tests. Parallel Vite test servers reported HMR port warnings. |
+| `node --test tests/*.test.js` | `frontend/`, Node 26 | All frontend suites pass | Pass. 43 tests (including lesson outline, progress bar, smart resume, and adjacent navigation hints). Parallel Vite test servers reported HMR port warnings. |
 | `npm.cmd run lint` and `npm.cmd run build` | `frontend/` | Lint and production compilation succeed | Pass. One existing lint warning in AccountSettingsPage. |
-| Register and sign in through the session API, open a module, navigate to each end, save a mark, reload | Headless Edge, real Vite on 5187 and Spring on 8097, disposable H2 | Correct content and boundary states, one saved mark after reload | Pass. An out-of-order fixture displayed in authored order. Edge decoded the test illustration. The title-only lesson displayed its unavailable state. An empty module showed its empty state. |
-| Interrupt the list GET and completion PUT, then use the viewer's retry controls | Same browser and servers | Read error stays distinct from empty, failed save leaves the control available | Pass. Browser-injected network failures exercised both paths. Subsequent reads and writes reached the real API. The image response was a fixture supplied by the browser harness. |
-| Inspect the same lesson at 1280 × 900 and 390 × 844 | Edge | Text, image and controls fit | Pass. The mobile page had no horizontal overflow. [Desktop](evidence/mod-02-desktop.png) · [Mobile](evidence/mod-02-mobile.png) |
+| Register and sign in through the session API, open a module, navigate to each end, save a mark, reload | Headless Edge, real Vite on 5187 and Spring on 8097, disposable H2 | Correct content and boundary states, one saved mark after reload | Pass (recorded prior to the final UI polish pass). An out-of-order fixture displayed in authored order. Edge decoded the test illustration. The title-only lesson displayed its unavailable state. An empty module showed its empty state. |
+| Interrupt the list GET and completion PUT, then use the viewer's retry controls | Same browser and servers | Read error stays distinct from empty, failed save leaves the control available | Pass (recorded prior to the final UI polish pass). Browser-injected network failures exercised both paths. Subsequent reads and writes reached the real API. The image response was a fixture supplied by the browser harness. |
+| Inspect the same lesson at 1280 × 900 and 390 × 844 | Edge | Text, image and controls fit | Pass (pre-polish layout screenshots attached; re-capture after final polish recommended). [Desktop](evidence/mod-02-desktop.png) · [Mobile](evidence/mod-02-mobile.png) |
 | `git diff --check origin/main` and relative documentation link check | Repository root | Clean patch and resolvable local links | Pass. |
 | Automatic module status updates and diagnostic recommendations | PROG-01 / PATH-01 | End-to-end verification after agreement | Not run. The required shared rules are awaiting review. |
 
