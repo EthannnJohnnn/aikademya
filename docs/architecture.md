@@ -268,9 +268,14 @@ The module detail page also reads ordered lessons from
 `GET /api/modules/{moduleId}/lessons`. This teacher-scoped response includes
 the current user's saved lesson marks. A session- and CSRF-protected PUT to
 `/api/modules/{moduleId}/lessons/{lessonId}/completion` persists one mark per
-teacher and lesson. Module progress aggregation awaits review with PROG-01.
-See the [MOD-02 contract](mod-02-contract.md) for schema compatibility, image
-and ordering fields, and the proposed progress and pathway integrations.
+teacher and lesson. Each active lesson also reads its ordered interactive
+classroom scenarios from `GET /api/modules/{moduleId}/lessons/{lessonId}/scenarios`
+and submits/retries choices with immediate predefined feedback through
+`PUT /api/modules/{moduleId}/lessons/{lessonId}/scenarios/{scenarioId}/response`.
+Module progress aggregation awaits review with PROG-01.
+See the [MOD-02 contract](mod-02-contract.md) and [MOD-03 contract](mod-03-contract.md)
+for schema compatibility, option/feedback fields, and the proposed progress and
+pathway integrations.
 
 ## Local execution and verification
 
