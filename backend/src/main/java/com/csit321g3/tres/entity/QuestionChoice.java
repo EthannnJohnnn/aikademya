@@ -2,6 +2,7 @@ package com.csit321g3.tres.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "question_choices")
@@ -22,6 +23,10 @@ public class QuestionChoice {
     @Column(name = "position", nullable = false)
     private Integer position;
 
+    @JsonIgnore
+    @Column(name = "rubric_points", precision = 8, scale = 2)
+    private BigDecimal rubricPoints;
+
     public Integer getChoiceId() { return choiceId; }
     public void setChoiceId(Integer value) { this.choiceId = value; }
     public Question getQuestion() { return question; }
@@ -30,4 +35,6 @@ public class QuestionChoice {
     public void setLabel(String value) { this.label = value; }
     public Integer getPosition() { return position; }
     public void setPosition(Integer value) { this.position = value; }
+    public BigDecimal getRubricPoints() { return rubricPoints; }
+    public void setRubricPoints(BigDecimal value) { this.rubricPoints = value; }
 }

@@ -7,6 +7,7 @@ import AccountSettingsPage from "../features/account/pages/AccountSettingsPage";
 import ProtectedRoute from "../routes/ProtectedRoute";
 import DashboardLayout from "../layouts/DashboardLayout";
 import DiagnosticQuestionnairePage from "../features/diagnostic/pages/DiagnosticQuestionnairePage";
+import DiagnosticResultsPage from "../features/diagnostic/pages/DiagnosticResultsPage";
 import DashboardPage from "../features/auth/pages/DashboardPage";
 import ModulePage from "../features/modules/pages/ModulePage";
 import RoleRoute from "../routes/RoleRoute";
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/modules" element={<ModulePage />} />
             <Route path="/modules/:moduleId" element={<ModulePage />} />
             <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
+            <Route path="/diagnostic/results/:resultId" element={<DiagnosticResultsPage />} />
           </Route>
           <Route element={<RoleRoute roles={[ADMINISTRATOR]} />}>
             <Route path="/admin/dashboard" element={<SchoolDashboardPage />} />

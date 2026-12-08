@@ -42,6 +42,8 @@ public class AuthSecurityConfig {
         source.registerCorsConfiguration("/api/auth/**", cors);
         source.registerCorsConfiguration("/api/school-dashboard/**", cors);
         source.registerCorsConfiguration("/api/my-certificates/**", cors);
+        source.registerCorsConfiguration("/api/assessment-attempts/*/diagnostic-result", cors);
+        source.registerCorsConfiguration("/api/diagnostic-results/**", cors);
         CorsConfiguration progressCors = new CorsConfiguration(cors);
         progressCors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         source.registerCorsConfiguration("/api/module-progress/**", progressCors);
@@ -55,7 +57,8 @@ public class AuthSecurityConfig {
         // Provision assignments through trusted database administration until a management flow exists.
         http.securityMatcher("/api/auth/**", "/api/school-dashboard/**", "/api/module-progress/**", viewerPath,
                 "/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**",
-                "/api/certificates/**", "/api/my-certificates/**")
+                "/api/certificates/**", "/api/my-certificates/**",
+                "/api/assessment-attempts/*/diagnostic-result", "/api/diagnostic-results/**")
             .cors(config -> config.configurationSource(source))
             .csrf(config -> config.csrfTokenRepository(csrfTokens))
             .securityContext(config -> config.securityContextRepository(contexts))
