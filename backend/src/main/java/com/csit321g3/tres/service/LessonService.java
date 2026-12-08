@@ -58,5 +58,10 @@ public class LessonService {
     private void apply(Lesson lesson, LessonRequest req) {
         lesson.setModule(moduleService.getById(req.moduleId())); // 404 if module doesn't exist
         lesson.setTitle(req.title());
+        // Title-only PUTs from legacy clients retain the authored content.
+        if (req.contentText() != null) lesson.setContentText(req.contentText());
+        if (req.imageUrl() != null) lesson.setImageUrl(req.imageUrl());
+        if (req.imageAlt() != null) lesson.setImageAlt(req.imageAlt());
+        if (req.lessonOrder() != null) lesson.setLessonOrder(req.lessonOrder());
     }
 }

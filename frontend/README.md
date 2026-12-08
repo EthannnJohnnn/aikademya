@@ -29,9 +29,9 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 
 | Route | Permitted roles | Status |
 | --- | --- | --- |
-| `/dashboard` | `Teacher` | Minimal teacher welcome page |
+| `/dashboard` | `Teacher` | Persisted own-module progress, completion summary and module links |
 | `/certificates` | `Teacher` | Recorded-status eligibility, immutable module certificates and PDF download; see [contract](../docs/prog-02-contract.md) |
-| `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages |
+| `/modules`, `/modules/:moduleId` | `Teacher` | Module catalog and detail pages with ordered lessons and saved lesson completion |
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
 | `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |
 | `/account` | Either role | Existing account page; account API remains pending |
@@ -91,7 +91,10 @@ Requests use `credentials: "include"`. Auth CORS accepts the explicitly configur
 `aikademya.auth.allowed-origins`, defaulting to localhost and 127.0.0.1 on port 5173.
 Use the same hostname for frontend and backend (for example, both `localhost`)
 so SameSite cookies work; mixing localhost and 127.0.0.1 is cross-site.
-The security filter chain covers authentication, school reporting and module progress.
+The security filter chain covers authentication, school reporting, module progress,
+[module lesson reads and completion](../docs/mod-02-contract.md), and
+[certificate issuance and downloads](../docs/prog-02-contract.md).
+Legacy `/api/certificates/**` CRUD remains blocked.
 Unscoped user/user-role/role/school management CRUD routes are blocked; registration
 still uses its dedicated endpoint. Other CRUD authorization remains separate work.
 See [ADMIN-01 contract](../docs/admin-01-contract.md) for access and compatibility details.

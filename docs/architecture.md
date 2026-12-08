@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository, updated for ADMIN-01 on 2026-12-05, and the boundaries contributors
+This describes the repository, updated for the MOD-02 lesson viewer on 2026-12-08, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -107,6 +107,13 @@ checks apply to every API call; CSRF protects issuance. Recipient name, module
 title, UTC issuance timestamp and UUID are frozen on first issue. Legacy
 `/api/certificates/**` remains denied and old rows do not count as module awards.
 See [the approved PROG-02 contract](prog-02-contract.md).
+
+The teacher `/dashboard` reads `GET /api/module-progress/mine`, scoped to the
+current database user with a Teacher role (including users with both roles).
+It displays distinct tracked module statuses and rounded completed/total progress,
+with links to existing module details. It reuses ADMIN-01 persistence without a
+schema change. Aggregating individual lesson and scenario completions into
+module status remains open; see the [PROG-01 contract](prog-01-contract.md).
 
 ## Backend responsibilities
 
@@ -265,6 +272,14 @@ rows and title-only creates can have no description. A PUT omitting the
 description or sending null preserves its current value; an empty string
 clears the displayed description. For databases managed outside Hibernate
 schema update, add the nullable column before deploying this version.
+
+The module detail page also reads ordered lessons from
+`GET /api/modules/{moduleId}/lessons`. This teacher-scoped response includes
+the current user's saved lesson marks. A session- and CSRF-protected PUT to
+`/api/modules/{moduleId}/lessons/{lessonId}/completion` persists one mark per
+teacher and lesson. Module progress aggregation awaits review with PROG-01.
+See the [MOD-02 contract](mod-02-contract.md) for schema compatibility, image
+and ordering fields, and the proposed progress and pathway integrations.
 
 ## Local execution and verification
 
