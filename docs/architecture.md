@@ -1,6 +1,6 @@
 # AIKademya architecture
 
-This describes the repository, updated for the MOD-02 lesson viewer on 2026-12-08, and the boundaries contributors
+This describes the repository, updated for lesson-to-module progress on 2026-12-08, and the boundaries contributors
 should preserve. Update it in the same PR when a structural or API decision changes.
 Development workflow belongs in [CONTRIBUTING.md](../CONTRIBUTING.md); feature ownership
 belongs in [team-roles.md](team-roles.md) and the assigned issue.
@@ -99,12 +99,22 @@ centralized in `features/auth/lib/roleAccess.js`; `RoleRoute` is nested beneath
 the existing session guard. Backend permission enforcement remains separate.
 See [frontend/README.md](../frontend/README.md) for setup, routing and session contracts.
 
+PROG-02 provides Teacher-only `/certificates` with server eligibility, immutable
+per-module awards and PDF downloads through `/api/my-certificates`. Eligibility
+uses the teacher's persisted `COMPLETED` module status, explicitly self-reported
+rather than independently assessed proficiency. Owner and current database role
+checks apply to every API call; CSRF protects issuance. Recipient name, module
+title, UTC issuance timestamp and UUID are frozen on first issue. Legacy
+`/api/certificates/**` remains denied and old rows do not count as module awards.
+See [the approved PROG-02 contract](prog-02-contract.md).
+
 The teacher `/dashboard` reads `GET /api/module-progress/mine`, scoped to the
 current database user with a Teacher role (including users with both roles).
 It displays distinct tracked module statuses and rounded completed/total progress,
 with links to existing module details. It reuses ADMIN-01 persistence without a
-schema change. Aggregating individual lesson and scenario completions into
-module status remains open; see the [PROG-01 contract](prog-01-contract.md).
+schema change. Lesson completion now advances that status atomically; startup
+reconciliation includes existing lesson marks. Scenario aggregation remains
+deferred; see the [PROG-01 contract](prog-01-contract.md).
 
 ## Backend responsibilities
 
@@ -268,9 +278,17 @@ The module detail page also reads ordered lessons from
 `GET /api/modules/{moduleId}/lessons`. This teacher-scoped response includes
 the current user's saved lesson marks. A session- and CSRF-protected PUT to
 `/api/modules/{moduleId}/lessons/{lessonId}/completion` persists one mark per
-teacher and lesson. Module progress aggregation awaits review with PROG-01.
-See the [MOD-02 contract](mod-02-contract.md) for schema compatibility, image
-and ordering fields, and the proposed progress and pathway integrations.
+teacher and lesson and advances persisted module progress in the same transaction.
+All current lessons are required; empty modules cannot auto-complete. Existing
+COMPLETED records are preserved, and teacher-row locking serializes concurrent marks.
+Each active lesson also reads its ordered interactive classroom scenarios from
+`GET /api/modules/{moduleId}/lessons/{lessonId}/scenarios` and submits/retries
+choices with immediate predefined feedback through
+`PUT /api/modules/{moduleId}/lessons/{lessonId}/scenarios/{scenarioId}/response`;
+scenario aggregation into module progress remains deferred pending PROG-01 agreement.
+See the [MOD-02 contract](mod-02-contract.md) and [MOD-03 contract](mod-03-contract.md)
+for schema compatibility, image/ordering and option/feedback fields, approved lesson
+integration, and proposed scenario and pathway integrations.
 
 ## Local execution and verification
 

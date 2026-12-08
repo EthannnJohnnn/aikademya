@@ -21,13 +21,16 @@ public class LessonViewerService {
     private final LearningModuleService modules;
     private final LessonRepository lessons;
     private final LessonCompletionRepository completions;
+    private final LessonProgressService progress;
 
     public LessonViewerService(SchoolAccessService access, LearningModuleService modules,
-                               LessonRepository lessons, LessonCompletionRepository completions) {
+                               LessonRepository lessons, LessonCompletionRepository completions,
+                               LessonProgressService progress) {
         this.access = access;
         this.modules = modules;
         this.lessons = lessons;
         this.completions = completions;
+        this.progress = progress;
     }
 
     private User teacher(Authentication authentication) {
@@ -46,13 +49,16 @@ public class LessonViewerService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void complete(Long moduleId, Long lessonId, Authentication authentication) {
         var user = teacher(authentication);
-        // Serialize simultaneous marks for this lesson before checking the teacher's receipt.
+        progress.lockTeacher(user.getUserId());
         var lesson = lessons.findLockedByIdAndModuleId(lessonId, moduleId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (completions.existsByTeacherUserIdAndLessonId(user.getUserId(), lessonId)) return;
-        if (!StringUtils.hasText(lesson.getContentText()) && !StringUtils.hasText(lesson.getImageUrl())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lesson has no published content");
+        if (!completions.existsByTeacherUserIdAndLessonId(user.getUserId(), lessonId)) {
+            if (!StringUtils.hasText(lesson.getContentText()) && !StringUtils.hasText(lesson.getImageUrl())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Lesson has no published content");
+            }
+            completions.saveAndFlush(new LessonCompletion(user, lesson));
         }
-        completions.save(new LessonCompletion(user, lesson));
+        // Repeated legacy marks also reconcile missing progress, without counting twice.
+        progress.advance(user, lesson.getModule());
     }
 }

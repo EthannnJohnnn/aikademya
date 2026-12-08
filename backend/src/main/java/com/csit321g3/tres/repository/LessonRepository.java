@@ -22,4 +22,6 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Lesson> findLockedByIdAndModuleId(Long id, Long moduleId);
+
+    Optional<Lesson> findByIdAndModuleId(Long id, Long moduleId);
 }
