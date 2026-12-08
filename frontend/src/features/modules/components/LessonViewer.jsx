@@ -1,27 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { completeLesson, getLessons, lessonError } from "../api/lessonApi";
-
-function safeImage(value) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-function isValidLesson(lesson) {
-  return Number.isSafeInteger(lesson?.id) && lesson.id > 0
-    && typeof lesson.title === "string" && lesson.title.trim().length > 0
-    && typeof lesson.completed === "boolean";
-}
-
-function estimateReadMinutes(text) {
-  if (typeof text !== "string" || !text.trim()) return null;
-  const words = text.trim().split(/\s+/).length;
-  return Math.max(1, Math.round(words / 180));
-}
+import {
+  estimateReadMinutes,
+  initialLessonIndex,
+  isValidLesson,
+  safeImage,
+} from "../lib/lessonViewer";
 
 function readRequestedLessonId() {
   if (typeof window === "undefined") return null;
@@ -59,15 +43,33 @@ export function LessonReader({ lessons, index, onNavigate, onComplete, saving, s
   const validCount = lessons.filter(isValidLesson).length;
   const completionPercent = Math.round((completedCount / lessons.length) * 100);
   const allCompleted = validCount > 0 && completedCount === lessons.length;
+  const nextIncompleteIndex = lessons.findIndex(item => isValidLesson(item) && !item.completed);
+  const showResumeShortcut = nextIncompleteIndex >= 0 && nextIncompleteIndex !== safeIndex;
+  const prevLesson = safeIndex > 0 ? lessons[safeIndex - 1] : null;
+  const nextLesson = safeIndex < lessons.length - 1 ? lessons[safeIndex + 1] : null;
+  const prevTitle = isValidLesson(prevLesson) ? prevLesson.title : null;
+  const nextTitle = isValidLesson(nextLesson) ? nextLesson.title : null;
 
   return (
     <div className="lesson-reader-shell">
       <div className="lesson-progress-summary">
         <div className="lesson-progress-heading">
           <span id={progressLabelId} className="lesson-progress-label">Module lessons progress</span>
-          <span className="lesson-progress-stats">
-            {completedCount} of {lessons.length} completed ({completionPercent}%)
-          </span>
+          <div className="lesson-progress-actions">
+            <span className="lesson-progress-stats">
+              {completedCount} of {lessons.length} completed ({completionPercent}%)
+            </span>
+            {showResumeShortcut && (
+              <button
+                type="button"
+                className="lesson-resume-button"
+                disabled={saving}
+                onClick={() => onNavigate?.(nextIncompleteIndex)}
+              >
+                Resume: {lessons[nextIncompleteIndex].title}
+              </button>
+            )}
+          </div>
         </div>
         <progress
           className={`lesson-progress-bar${allCompleted ? " is-complete" : ""}`}
@@ -175,17 +177,17 @@ export function LessonReader({ lessons, index, onNavigate, onComplete, saving, s
 
             <nav className="lesson-navigation" aria-label="Lesson sequence">
               <button
-                className="secondary-button"
+                className="secondary-button lesson-nav-button lesson-nav-prev"
                 type="button"
                 disabled={saving || safeIndex <= 0}
                 onClick={() => onNavigate?.(safeIndex - 1)}
-              >Previous lesson</button>
+              >Previous lesson{prevTitle && <><span className="sr-only">: </span><span className="lesson-nav-title">{prevTitle}</span></>}</button>
               <button
-                className="secondary-button"
+                className="secondary-button lesson-nav-button lesson-nav-next"
                 type="button"
                 disabled={saving || safeIndex >= lessons.length - 1}
                 onClick={() => onNavigate?.(safeIndex + 1)}
-              >Next lesson</button>
+              >Next lesson{nextTitle && <><span className="sr-only">: </span><span className="lesson-nav-title">{nextTitle}</span></>}</button>
             </nav>
           </div>
         </div>
@@ -222,9 +224,7 @@ export default function LessonViewer({ moduleId }) {
     const controller = new AbortController();
     getLessons(moduleId, controller.signal).then(lessons => {
       if (controller.signal.aborted) return;
-      const requestedId = readRequestedLessonId();
-      const matchedIndex = requestedId ? lessons.findIndex(item => item?.id === requestedId) : -1;
-      setIndex(matchedIndex >= 0 ? matchedIndex : 0);
+      setIndex(initialLessonIndex(lessons, readRequestedLessonId()));
       setResult({ lessons });
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ error: lessonError(error) });
@@ -249,6 +249,8 @@ export default function LessonViewer({ moduleId }) {
     setSaveError("");
     try {
       await completeLesson(moduleId, lessonId);
+      const completedLesson = result.lessons?.find(lesson => lesson?.id === lessonId);
+      if (completedLesson) syncLessonQuery(completedLesson);
       setResult(current => ({
         lessons: current.lessons.map(lesson =>
           lesson?.id === lessonId ? { ...lesson, completed: true } : lesson),
