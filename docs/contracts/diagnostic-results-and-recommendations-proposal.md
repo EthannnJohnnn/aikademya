@@ -1,6 +1,6 @@
 # DIAG-03 and PATH-01 results/recommendation contract proposal
 
-- Status: **DIAG-03 summary and results page are on main after PR #43; PATH-01 consumes that result contract; ADMIN-02 mapping API and approved rubric values remain dependencies**
+- Status: **DIAG-03 and ADMIN-02 APIs are on main after PRs #43 and #49; PATH-01 consumes both contracts; mapping data and approved rubric values still need population/verification**
 - DIAG-03 issue: https://github.com/EthannnJohnnn/aikademya/issues/23
 - PATH-01 issue: https://github.com/EthannnJohnnn/aikademya/issues/41
 - Owner: Christian Jake Alalim
@@ -8,7 +8,7 @@
 
 ## Current implementation status
 
-DIAG-03 evaluation and the authenticated summary endpoint are merged to `main` in PR #43. The canonical API, scoring, authorization, and migration details are recorded in [`diagnostic-results.md`](./diagnostic-results.md). The PATH-01 frontend consumes that summary. The persistent competency-to-module mapping endpoint remains an ADMIN-02 dependency; actual rubric points also still need to be populated from the approved questionnaire content.
+DIAG-03 evaluation and the authenticated summary endpoint are merged to `main` in PR #43. The canonical API, scoring, authorization, and migration details are recorded in [`diagnostic-results.md`](./diagnostic-results.md). ADMIN-02 and the authenticated competency-module mapping endpoint are merged to `main` in PR #49; the contract is documented in [`admin-02-contract.md`](../admin-02-contract.md). The PATH-01 frontend consumes both endpoints. No default five-pair mapping data is seeded in the repository, so populate the mappings through `/admin/content` in a development database before live verification. Approved rubric points also still need to be populated in questionnaire content.
 
 ## Confirmed scoring behavior
 
@@ -70,7 +70,7 @@ Example (all names and numeric values are illustrative):
 
 The signed-in teacher opens `/recommended-modules/{resultId}` from their DIAG-03 results. PATH-01 first fetches `GET /api/diagnostic-results/{resultId}/summary`; DIAG-03 verifies that the result belongs to the signed-in teacher. The client does not send a user ID.
 
-For each competency at `IMPROVEMENT` or `DEVELOPING` with a non-null score, PATH-01 calls Cayl's proposed ADMIN-02 mapping endpoint:
+For each competency at `IMPROVEMENT` or `DEVELOPING` with a non-null score, PATH-01 calls the ADMIN-02 mapping endpoint:
 
 `GET /api/competencies/{competencyId}/modules`
 
@@ -80,7 +80,7 @@ An API failure must render an error state, not the empty state. Results with no 
 
 ### Confirmed competency-to-module mapping
 
-These names are confirmed; storage must use persistent competency/module associations with actual database IDs, not hardcoded IDs. Cayl plans to provide the association through ADMIN-02.
+These names are confirmed; storage must use persistent competency/module associations with actual database IDs, not hardcoded IDs. PR #49 provides the admin UI and persistent associations; populate the five pairs in the development database before testing recommendation results.
 
 | Competency | Recommended module |
 | --- | --- |
@@ -113,10 +113,10 @@ Example:
 ## Remaining decisions and dependencies
 
 - Provide the per-answer point assignments from the approved requirements/questionnaire rubric and agree how they are stored for standard questions.
-- Cayl: implement and verify the persistent competency-to-module associations and `GET /api/competencies/{competencyId}/modules` in ADMIN-02.
+- Populate and verify the five actual competency-to-module associations using `/admin/content` in a development database; coordinate with Cayl if the records or admin access are unavailable.
 - Populate actual approved rubric point values in standard-question content; the repository currently has none.
 - The DIAG-03 result endpoint checks ownership; PATH-01 receives an explicit `resultId` and does not select a guessed "latest" attempt.
 
 ## Implementation boundary
 
-The PATH-01 frontend route and client-side recommendation flow are implemented against the agreed DIAG-03 summary and ADMIN-02 mapping contracts. They are not yet verified against merged/live backend implementations: PATH-01's mapping integration remains dependent on ADMIN-02 delivering persistent associations and the endpoint, and result calculation needs approved rubric point values populated in question data. The DIAG-03 results page now links to `/recommended-modules/{resultId}`. Until those dependencies land, do not claim the full feature is end-to-end integrated or mark the linked issues Done.
+The PATH-01 frontend route and client-side recommendation flow consume the DIAG-03 summary and ADMIN-02 mapping APIs now on `main`; the DIAG-03 results page links to `/recommended-modules/{resultId}`. ADMIN-02 mappings can be created through `/admin/content`; no default mapping data is seeded in the repository. The mapping endpoint is covered by H2 integration tests and PATH-01 client behavior by mocked frontend tests. The authenticated browser flow with actual mapping records and rubric-scored results remains unverified. Keep PATH-01 open until its agreed acceptance criteria are verified.
