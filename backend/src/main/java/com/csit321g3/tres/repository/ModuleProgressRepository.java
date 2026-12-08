@@ -10,6 +10,8 @@ public interface ModuleProgressRepository
 
     java.util.List<ModuleProgress> findByUserUserId(Integer userId);
 
+    java.util.List<ModuleProgress> findByUserUserIdAndModuleIdOrderByProgressIdAsc(Integer userId, Long moduleId);
+
     @org.springframework.data.jpa.repository.Query("""
         select p from ModuleProgress p join fetch p.user join fetch p.module
         where p.user.school.schoolId = :schoolId and exists
