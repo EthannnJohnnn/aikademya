@@ -1,0 +1,260 @@
+const POSITIVE_INT_PATTERN = /^[1-9]\d*$/;
+
+export function parsePositiveInt(value) {
+  if (value === null || value === undefined) return { ok: true, value: null };
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value > 0
+      ? { ok: true, value }
+      : { ok: false, value: null };
+  }
+  const trimmed = String(value).trim();
+  if (!trimmed) return { ok: true, value: null };
+  if (!POSITIVE_INT_PATTERN.test(trimmed)) return { ok: false, value: null };
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed > 0
+    ? { ok: true, value: parsed }
+    : { ok: false, value: null };
+}
+
+export function isValidHttpsUrl(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" && Boolean(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+export function validateModuleForm({ title = "", description = "" }) {
+  const errors = {};
+  const cleanTitle = title.trim();
+  const cleanDescription = description.trim();
+
+  if (!cleanTitle) {
+    errors.title = "Module title is required.";
+  } else if (cleanTitle.length > 255) {
+    errors.title = "Module title must be 255 characters or fewer.";
+  }
+
+  if (cleanDescription.length > 4000) {
+    errors.description = "Description must be 4,000 characters or fewer.";
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: {
+      title: cleanTitle,
+      description: cleanDescription,
+    },
+  };
+}
+
+export function validateLessonForm({
+  moduleId,
+  title = "",
+  contentText = "",
+  imageUrl = "",
+  imageAlt = "",
+  lessonOrder = "",
+}) {
+  const errors = {};
+  const parsedModuleId = parsePositiveInt(moduleId);
+  if (!parsedModuleId.ok || parsedModuleId.value === null) {
+    errors.moduleId = "Select a valid learning module.";
+  }
+
+  const cleanTitle = title.trim();
+  if (!cleanTitle) {
+    errors.title = "Lesson title is required.";
+  } else if (cleanTitle.length > 255) {
+    errors.title = "Lesson title must be 255 characters or fewer.";
+  }
+
+  const cleanContent = contentText.trim();
+  if (cleanContent.length > 16000) {
+    errors.contentText = "Lesson content must be 16,000 characters or fewer.";
+  }
+
+  const cleanImageUrl = imageUrl.trim();
+  if (cleanImageUrl.length > 2048) {
+    errors.imageUrl = "Image URL must be 2,048 characters or fewer.";
+  } else if (cleanImageUrl && !isValidHttpsUrl(cleanImageUrl)) {
+    errors.imageUrl = "Use an absolute HTTPS image URL without credentials.";
+  }
+
+  const cleanImageAlt = imageAlt.trim();
+  if (cleanImageAlt.length > 255) {
+    errors.imageAlt = "Image alt text must be 255 characters or fewer.";
+  }
+
+  const parsedOrder = parsePositiveInt(lessonOrder);
+  if (!parsedOrder.ok) {
+    errors.lessonOrder = "Lesson order must be a whole number greater than 0.";
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: {
+      moduleId: parsedModuleId.value,
+      title: cleanTitle,
+      contentText: cleanContent,
+      imageUrl: cleanImageUrl,
+      imageAlt: cleanImageAlt,
+      lessonOrder: parsedOrder.value,
+    },
+  };
+}
+
+export function createOptionDraft(order = 1, recommended = false) {
+  return {
+    id: `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    label: "",
+    feedback: "",
+    recommended,
+    optionOrder: String(order),
+  };
+}
+
+export function validateScenarioForm({
+  lessonId,
+  title = "",
+  situation = "",
+  prompt = "",
+  scenarioOrder = "",
+  options = [],
+}) {
+  const errors = {};
+  const parsedLessonId = parsePositiveInt(lessonId);
+  if (!parsedLessonId.ok || parsedLessonId.value === null) {
+    errors.lessonId = "Select a valid lesson.";
+  }
+
+  const cleanTitle = title.trim();
+  if (cleanTitle.length > 255) {
+    errors.title = "Scenario title must be 255 characters or fewer.";
+  }
+
+  const cleanSituation = situation.trim();
+  if (!cleanSituation) {
+    errors.situation = "Scenario situation is required.";
+  } else if (cleanSituation.length > 2000) {
+    errors.situation = "Scenario situation must be 2,000 characters or fewer.";
+  }
+
+  const cleanPrompt = prompt.trim();
+  if (cleanPrompt.length > 1000) {
+    errors.prompt = "Decision prompt must be 1,000 characters or fewer.";
+  }
+
+  const parsedOrder = parsePositiveInt(scenarioOrder);
+  if (!parsedOrder.ok) {
+    errors.scenarioOrder = "Scenario order must be a whole number greater than 0.";
+  }
+
+  let normalizedOptions = null;
+  if (Array.isArray(options) && options.length > 0) {
+    const optionErrors = [];
+    if (options.length < 2) {
+      errors.options = "Interactive scenarios require at least two options (or remove the single option row).";
+    }
+    let recommendedCount = 0;
+    normalizedOptions = options.map((option, index) => {
+      const rowError = {};
+      const cleanLabel = String(option.label ?? "").trim();
+      const cleanFeedback = String(option.feedback ?? "").trim();
+      const parsedOptOrder = parsePositiveInt(option.optionOrder);
+
+      if (!cleanLabel) {
+        rowError.label = "Option text is required.";
+      } else if (cleanLabel.length > 500) {
+        rowError.label = "Option text must be 500 characters or fewer.";
+      }
+
+      if (!cleanFeedback) {
+        rowError.feedback = "Feedback is required.";
+      } else if (cleanFeedback.length > 2000) {
+        rowError.feedback = "Feedback must be 2,000 characters or fewer.";
+      }
+
+      if (!parsedOptOrder.ok) {
+        rowError.optionOrder = "Option order must be a whole number greater than 0.";
+      }
+
+      if (option.recommended) recommendedCount += 1;
+      optionErrors[index] = rowError;
+
+      return {
+        label: cleanLabel,
+        feedback: cleanFeedback,
+        recommended: Boolean(option.recommended),
+        optionOrder: parsedOptOrder.value ?? index + 1,
+      };
+    });
+
+    if (optionErrors.some(item => Object.keys(item).length > 0)) {
+      errors.optionRows = optionErrors;
+    }
+    if (options.length >= 2 && recommendedCount === 0 && !errors.options) {
+      errors.options = "Mark at least one option as recommended.";
+    }
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: {
+      lessonId: parsedLessonId.value,
+      title: cleanTitle,
+      situation: cleanSituation,
+      prompt: cleanPrompt,
+      scenarioOrder: parsedOrder.value,
+      options: normalizedOptions,
+    },
+  };
+}
+
+export function validateCompetencyForm({ name = "" }) {
+  const errors = {};
+  const cleanName = name.trim();
+  if (!cleanName) {
+    errors.name = "Competency name is required.";
+  } else if (cleanName.length > 255) {
+    errors.name = "Competency name must be 255 characters or fewer.";
+  }
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: { name: cleanName },
+  };
+}
+
+export function validateMappingForm({ competencyId, moduleId, displayOrder }) {
+  const errors = {};
+  const parsedCompetencyId = parsePositiveInt(competencyId);
+  const parsedModuleId = parsePositiveInt(moduleId);
+  const parsedOrder = parsePositiveInt(displayOrder);
+
+  if (!parsedCompetencyId.ok || parsedCompetencyId.value === null) {
+    errors.competencyId = "Select a competency.";
+  }
+  if (!parsedModuleId.ok || parsedModuleId.value === null) {
+    errors.moduleId = "Select a module to assign.";
+  }
+  if (!parsedOrder.ok || parsedOrder.value === null) {
+    errors.displayOrder = "Display order must be a whole number greater than 0.";
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: {
+      competencyId: parsedCompetencyId.value,
+      moduleId: parsedModuleId.value,
+      displayOrder: parsedOrder.value,
+    },
+  };
+}

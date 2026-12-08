@@ -15,6 +15,7 @@ import AccessDeniedPage from "../features/auth/pages/AccessDeniedPage";
 import { TEACHER, ADMINISTRATOR } from "../features/auth/lib/roleAccess";
 import SchoolDashboardPage from "../features/school/pages/SchoolDashboardPage";
 import CertificatePage from "../features/certificates/pages/CertificatePage";
+import ContentManagementPage from "../features/content-admin/pages/ContentManagementPage";
 
 export default function App() {
   return (
@@ -58,6 +59,7 @@ export default function App() {
           </Route>
           <Route element={<RoleRoute roles={[ADMINISTRATOR]} />}>
             <Route path="/admin/dashboard" element={<SchoolDashboardPage />} />
+            <Route path="/admin/content" element={<ContentManagementPage />} />
           </Route>
           <Route element={<RoleRoute roles={[TEACHER, ADMINISTRATOR]} />}>
             <Route path="/account" element={<AccountSettingsPage />} />
