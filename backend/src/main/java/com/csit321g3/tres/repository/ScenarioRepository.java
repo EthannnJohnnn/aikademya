@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface ScenarioRepository extends JpaRepository<Scenario, Long> {
     boolean existsByLessonId(Long lessonId);
 
+    long countByLessonId(Long lessonId);
+
     @Query("""
         select s from Scenario s
         where s.lesson.id = :lessonId
