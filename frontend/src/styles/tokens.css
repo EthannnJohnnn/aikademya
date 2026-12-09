@@ -1,0 +1,63 @@
+/* Shared AIKademya design tokens (Academia-inspired LMS theme) */
+:root {
+  /* Typography */
+  --font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Brand accent — AIKademya Cobalt Blue */
+  --brand: #3157cc;
+  --brand-hover: #2446ac;
+  --brand-soft: #edf1fc;
+  --brand-soft-hover: #e1e8fa;
+  --brand-border: #c7d6fa;
+  --brand-ink: #1e3a8a;
+  --brand-shadow: 0 10px 24px -8px rgb(49 87 204 / 0.42);
+
+  /* Surfaces & borders */
+  --canvas: #f5f6fa;
+  --surface: #ffffff;
+  --surface-subtle: #fafbfe;
+  --surface-muted: #f2f4f8;
+  --border: #eaecef;
+  --border-strong: #d7dce6;
+
+  /* Ink */
+  --ink: #172033;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+
+  /* Semantic status & KPI accents */
+  --kpi-blue: #3b82f6;
+  --kpi-green: #10b981;
+  --kpi-amber: #f59e0b;
+  --kpi-coral: #ef4444;
+
+  --success-bg: #ecfdf3;
+  --success-border: #bbf7d0;
+  --success-ink: #15803d;
+
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-ink: #a16207;
+
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --danger-ink: #991b1b;
+
+  /* Radii & elevation */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgb(23 32 51 / 0.04);
+  --shadow-card: 0 8px 28px rgb(23 32 51 / 0.045);
+  --shadow-elevated: 0 18px 48px rgb(23 32 51 / 0.12);
+
+  /* Shell layout */
+  --sidebar-width: 248px;
+  --topbar-height: 70px;
+}

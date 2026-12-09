@@ -1,0 +1,152 @@
+function Svg({ size = 18, className = "", children }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function BrandLogoIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 14l9-5-9-5-9 5 9 5z" />
+      <path d="M12 14l6.16-3.422A12.083 12.083 0 0 1 19 15.5c0 1.657-3.134 3-7 3s-7-1.343-7-3c0-1.74.318-3.404.84-4.922L12 14z" />
+    </Svg>
+  );
+}
+
+export function HomeIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+    </Svg>
+  );
+}
+
+export function BookOpenIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M2 6a3 3 0 0 1 3-3h5a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3V6z" />
+      <path d="M22 6a3 3 0 0 0-3-3h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5a3 3 0 0 1 3 3V6z" />
+    </Svg>
+  );
+}
+
+export function ClipboardCheckIcon(props) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 3h6v3H9z" />
+      <path d="m9 13 2 2 4-4" />
+    </Svg>
+  );
+}
+
+export function AwardIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="9" r="6" />
+      <path d="M8.5 14.5 7 22l5-2.5L17 22l-1.5-7.5" />
+    </Svg>
+  );
+}
+
+export function BuildingIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M3 21h18" />
+      <path d="M5 21V7l8-4v18" />
+      <path d="M19 21V11l-6-4" />
+      <path d="M9 9h.01M9 13h.01M9 17h.01" />
+    </Svg>
+  );
+}
+
+export function ContentStudioIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </Svg>
+  );
+}
+
+export function SettingsIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </Svg>
+  );
+}
+
+export function LogoutIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </Svg>
+  );
+}
+
+export function MenuIcon(props) {
+  return (
+    <Svg {...props}>
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+    </Svg>
+  );
+}
+
+export function CloseIcon(props) {
+  return (
+    <Svg {...props}>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </Svg>
+  );
+}
+
+export function PanelRightIcon(props) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <line x1="15" y1="3" x2="15" y2="21" />
+    </Svg>
+  );
+}
+
+export function NavRouteIcon({ path, size = 18 }) {
+  switch (path) {
+    case "/dashboard":
+      return <HomeIcon size={size} />;
+    case "/modules":
+      return <BookOpenIcon size={size} />;
+    case "/diagnostic":
+      return <ClipboardCheckIcon size={size} />;
+    case "/certificates":
+      return <AwardIcon size={size} />;
+    case "/admin/dashboard":
+      return <BuildingIcon size={size} />;
+    case "/admin/content":
+      return <ContentStudioIcon size={size} />;
+    case "/account":
+      return <SettingsIcon size={size} />;
+    default:
+      return <BookOpenIcon size={size} />;
+  }
+}
