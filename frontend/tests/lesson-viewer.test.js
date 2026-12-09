@@ -42,8 +42,33 @@ test("reader shows lesson outline, completion progress, status pills and all-com
   const allDone = render({ lessons: lessons.map(item => ({ ...item, completed: true })), index: 1 });
   assert.match(allDone, /2 of 2 completed \(100%\)/);
   assert.match(allDone, /All lessons in this module are marked complete\./);
+  assert.match(allDone, /href="\/certificates"[^>]*>View certificates/);
+  assert.match(allDone, /href="\/dashboard"[^>]*>Teacher dashboard/);
+  assert.match(allDone, /href="\/modules"[^>]*>Browse more modules/);
   assert.match(allDone, /Saved to your lesson progress\./);
   assert.doesNotMatch(allDone, /Resume:/);
+});
+
+test("reader formats markdown-lite headings, lists and inline styles safely and supports uploaded images", () => {
+  const formatted = render({
+    lessons: [{
+      id: 42,
+      title: "Structured Lesson",
+      contentText: "# Key Principle\nUse **clear prompts** with *context* and `examples`.\n- Verify <sources>\n- Protect privacy",
+      imageUrl: "/api/images/15",
+      imageAlt: "Uploaded diagram",
+      completed: false,
+    }],
+    index: 0,
+    scenarioSummary: { total: 1, attempted: 0, recommended: 0 },
+  });
+  assert.match(formatted, /<h4[^>]*>Key Principle<\/h4>/);
+  assert.match(formatted, /<strong>clear prompts<\/strong>/);
+  assert.match(formatted, /<em>context<\/em>/);
+  assert.match(formatted, /<code[^>]*>examples<\/code>/);
+  assert.match(formatted, /<li>Verify &lt;sources&gt;<\/li>/);
+  assert.match(formatted, /<img[^>]+src="http:\/\/localhost:8080\/api\/images\/15"/);
+  assert.match(formatted, /Try the practice scenario above/);
 });
 
 test("reader defaults to first incomplete lesson, shows resume shortcut and adjacent lesson titles", () => {

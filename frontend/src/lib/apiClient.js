@@ -1,4 +1,5 @@
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/+$/, "");
+export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/+$/, "");
+const baseUrl = apiBaseUrl;
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = "HTTP_ERROR", cause } = {}) {
@@ -10,13 +11,18 @@ export class ApiError extends Error {
 }
 
 export async function request(path, { method = "GET", data, signal, headers = {}, responseType = "json" } = {}) {
+  const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
   let response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       method,
       credentials: "include",
-      headers: { Accept: responseType === "pdf" ? "application/pdf" : "application/json", ...(data === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
-      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+      headers: {
+        Accept: responseType === "pdf" ? "application/pdf" : "application/json",
+        ...(data === undefined || isFormData ? {} : { "Content-Type": "application/json" }),
+        ...headers,
+      },
+      ...(data === undefined ? {} : { body: isFormData ? data : JSON.stringify(data) }),
       signal,
     });
   } catch (cause) {

@@ -1,7 +1,16 @@
+import { apiBaseUrl } from "../../../lib/apiClient";
+
+const UPLOADED_IMAGE_PATH = /^\/api\/images\/[1-9]\d*$/;
+
 export function safeImage(value) {
-  if (!value) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (UPLOADED_IMAGE_PATH.test(trimmed)) {
+    return `${apiBaseUrl}${trimmed}`;
+  }
   try {
-    const url = new URL(value);
+    const url = new URL(trimmed);
     return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
   } catch {
     return null;

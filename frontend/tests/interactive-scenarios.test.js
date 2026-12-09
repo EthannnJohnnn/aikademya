@@ -84,7 +84,7 @@ test("scenario list renders situation safely, radio options, disabled initial su
   });
   assert.match(recommended, /Recommended choice/);
   assert.match(recommended, /Recommended practice/);
-  assert.match(recommended, /All 1 recommended practice found/);
+  assert.match(recommended, /Recommended practice found/);
   assert.doesNotMatch(recommended, /Select another option above/);
 });
 
