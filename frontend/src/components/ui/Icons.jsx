@@ -1,4 +1,4 @@
-function Svg({ size = 18, className = "", children }) {
+function Svg({ size = 16, className = "", children }) {
   return (
     <svg
       width={size}
@@ -6,7 +6,7 @@ function Svg({ size = 18, className = "", children }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -18,12 +18,27 @@ function Svg({ size = 18, className = "", children }) {
   );
 }
 
-export function BrandLogoIcon(props) {
+/**
+ * Custom geometric AIKademya symbol: architectural open-folio "A".
+ * Built on a 256x256 integer grid with 60deg legs and 15deg book-spine fold.
+ */
+export function BrandLogoIcon({ size = 24, className = "" }) {
   return (
-    <Svg {...props}>
-      <path d="M12 14l9-5-9-5-9 5 9 5z" />
-      <path d="M12 14l6.16-3.422A12.083 12.083 0 0 1 19 15.5c0 1.657-3.134 3-7 3s-7-1.343-7-3c0-1.74.318-3.404.84-4.922L12 14z" />
-    </Svg>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 256 256"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M116 44 L140 44 L237 212 L201 212 L180 176 L128 190 L76 176 L55 212 L19 212 Z M128 85 L94 144 L128 153 L162 144 Z"
+      />
+    </svg>
   );
 }
 
@@ -130,7 +145,7 @@ export function PanelRightIcon(props) {
   );
 }
 
-export function NavRouteIcon({ path, size = 18 }) {
+export function NavRouteIcon({ path, size = 16 }) {
   switch (path) {
     case "/dashboard":
       return <HomeIcon size={size} />;

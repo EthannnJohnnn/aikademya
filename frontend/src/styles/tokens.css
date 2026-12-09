@@ -1,63 +1,94 @@
-/* Shared AIKademya design tokens (Academia-inspired LMS theme) */
+/* Shared AIKademya design tokens — Trenning-inspired Tricolor Theme
+ * Primary:   AIKademya Cobalt / Sky Blue (#2548B5 / #B8E3FF)
+ * Secondary: Crisp Emerald Green (#12B76A / #ECFDF3)
+ * Tertiary:  Warm Golden Amber (#F59E0B / #FFE1A0)
+ */
 :root {
   /* Typography */
-  --font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-heading: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  /* Brand accent — AIKademya Cobalt Blue */
-  --brand: #3157cc;
-  --brand-hover: #2446ac;
-  --brand-soft: #edf1fc;
-  --brand-soft-hover: #e1e8fa;
-  --brand-border: #c7d6fa;
+  /* 1. Primary — AIKademya Cobalt Blue */
+  --brand: #2548b5;
+  --brand-hover: #1d3a94;
+  --brand-soft: #eef4ff;
+  --brand-soft-hover: #e0ebff;
+  --brand-border: #c7d7fe;
   --brand-ink: #1e3a8a;
-  --brand-shadow: 0 10px 24px -8px rgb(49 87 204 / 0.42);
+  --brand-shadow: none;
 
-  /* Surfaces & borders */
-  --canvas: #f5f6fa;
+  /* 2. Secondary — Crisp Emerald Green (progress bars, completion rings, mint banners) */
+  --emerald: #12b76a;
+  --emerald-deep: #067647;
+  --emerald-soft: #ecfdf3;
+  --emerald-border: #abefc6;
+
+  /* 3. Tertiary — Warm Golden Amber (diagnostics, scores, review callouts) */
+  --amber: #f59e0b;
+  --amber-deep: #b45309;
+  --amber-soft: #fff9eb;
+  --amber-border: #fde68a;
+
+  /* Tricolor Pastel Card Cover Surfaces */
+  --pastel-sky: #bce5ff;
+  --pastel-amber: #ffe2a4;
+  --pastel-periwinkle: #c7d7fe;
+
+  /* Crisp Bright Surfaces & Hairlines */
+  --canvas: #ffffff;
+  --sidebar-bg: #fcfcfd;
   --surface: #ffffff;
-  --surface-subtle: #fafbfe;
-  --surface-muted: #f2f4f8;
-  --border: #eaecef;
-  --border-strong: #d7dce6;
+  --surface-subtle: #f8fafc;
+  --surface-muted: #f2f4f7;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
 
-  /* Ink */
-  --ink: #172033;
-  --ink-secondary: #334155;
-  --ink-muted: #64748b;
+  /* Ink Roles */
+  --ink: #101828;
+  --ink-secondary: #344054;
+  --ink-muted: #667085;
 
-  /* Semantic status & KPI accents */
-  --kpi-blue: #3b82f6;
-  --kpi-green: #10b981;
-  --kpi-amber: #f59e0b;
-  --kpi-coral: #ef4444;
+  /* Semantic Status Mapping */
+  --kpi-blue: var(--brand);
+  --kpi-green: var(--emerald);
+  --kpi-amber: var(--amber);
+  --kpi-coral: #d92d20;
 
-  --success-bg: #ecfdf3;
-  --success-border: #bbf7d0;
-  --success-ink: #15803d;
+  --success-bg: var(--emerald-soft);
+  --success-border: var(--emerald-border);
+  --success-ink: var(--emerald-deep);
 
-  --warning-bg: #fffbeb;
-  --warning-border: #fde68a;
-  --warning-ink: #a16207;
+  --warning-bg: var(--amber-soft);
+  --warning-border: var(--amber-border);
+  --warning-ink: var(--amber-deep);
 
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
-  --danger-bg: #fef2f2;
-  --danger-border: #fecaca;
-  --danger-ink: #991b1b;
+  --danger: #d92d20;
+  --danger-hover: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-border: #fecdca;
+  --danger-ink: #b42318;
 
-  /* Radii & elevation */
+  /* Radii (4px grid) */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 
-  --shadow-xs: 0 1px 2px rgb(23 32 51 / 0.04);
-  --shadow-card: 0 8px 28px rgb(23 32 51 / 0.045);
-  --shadow-elevated: 0 18px 48px rgb(23 32 51 / 0.12);
+  /* Crisp subtle elevation */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-card: 0 2px 8px rgb(16 24 40 / 0.04), 0 1px 2px rgb(16 24 40 / 0.03);
+  --shadow-hover: 0 8px 24px rgb(16 24 40 / 0.07);
+  --shadow-elevated: 0 16px 40px rgb(16 24 40 / 0.12);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-med: 220ms;
 
   /* Shell layout */
-  --sidebar-width: 248px;
-  --topbar-height: 70px;
+  --sidebar-width: 244px;
+  --topbar-height: 60px;
 }
