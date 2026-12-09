@@ -35,7 +35,7 @@ AUTH-03 uses exact role names from the verified `GET /api/auth/me` response:
 | `/diagnostic` | `Teacher` | Existing diagnostic feature |
 | `/admin/dashboard` | `Administrator` | Integrated school-scoped reporting |
 | `/admin/content` | `Administrator` | Learning content management (modules, lessons, interactive scenarios, competency mappings); see [ADMIN-02 contract](../docs/admin-02-contract.md) |
-| `/account` | Either role | Existing account page; account API remains pending |
+| `/account` | Either role | Read own account and update email through the session-protected account API |
 | `/access-denied` | Any authenticated session | Recovery guidance and logout |
 
 Users with both roles can access both areas and default to `/admin/dashboard`.
@@ -77,8 +77,12 @@ rotates the CSRF token and stores identity in the server session. Logout
 invalidates that session. Cookies are HttpOnly, SameSite=Lax, cookie-only,
 with a 30-minute inactivity timeout. Configure Secure cookies and HTTPS in deployment.
 
-`GET /api/account/me` and `PATCH /api/account/me` remain **unimplemented**;
-their existing frontend clients and page are preserved.
+`GET /api/account/me` returns the current user's identity and assignments.
+`PATCH /api/account/me` accepts only `{ email }` and returns the updated identity.
+The client obtains a fresh CSRF token before saving. The server requires a current
+Teacher or Administrator role, validates and normalizes the email, and rejects
+duplicates with 409. School, roles and passwords cannot be edited through this API.
+See [account contract and verification](../docs/account-settings-fix.md).
 
 User responses are JSON objects with `userId`, `email`, `schoolId` (nullable),
 and `roles` (array of strings, possibly empty). The legacy account display can
@@ -92,7 +96,7 @@ Requests use `credentials: "include"`. Auth CORS accepts the explicitly configur
 `aikademya.auth.allowed-origins`, defaulting to localhost and 127.0.0.1 on port 5173.
 Use the same hostname for frontend and backend (for example, both `localhost`)
 so SameSite cookies work; mixing localhost and 127.0.0.1 is cross-site.
-The security filter chain covers authentication, school reporting, module progress,
+The security filter chain covers authentication, account settings, school reporting, module progress,
 [learning content management and competency-module reads](../docs/admin-02-contract.md),
 [module lesson reads and completion](../docs/mod-02-contract.md), and
 [certificate issuance and downloads](../docs/prog-02-contract.md).

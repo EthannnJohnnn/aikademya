@@ -678,3 +678,174 @@
     transition: none;
   }
 }
+
+
+/* Search, upload preview, Write/Preview editor & scenario details */
+.admin-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-search-row input {
+  flex: 1 1 auto;
+  min-block-size: 42px;
+  padding: 9px 12px;
+  border: 1px solid #cbd4e4;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.admin-lesson-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-lesson-thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #dce2ed;
+  background: #f1f5f9;
+}
+
+.admin-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-mode-toggle {
+  display: inline-flex;
+  border: 1px solid #cbd4e4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.admin-mode-button {
+  min-block-size: 34px;
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-mode-button.is-active {
+  background: #3157cc;
+  color: #ffffff;
+}
+
+.admin-lesson-preview {
+  min-block-size: 120px;
+  padding: 14px 16px;
+  border: 1px solid #dce2ed;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.admin-upload-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e0e6f0;
+  border-radius: 12px;
+  background: #f9fbff;
+}
+
+.admin-upload-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.admin-upload-label {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.admin-upload-hint {
+  font-size: 12px;
+}
+
+.admin-image-preview {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #dce2ed;
+  border-radius: 10px;
+  background: #ffffff;
+  justify-items: start;
+}
+
+.admin-image-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  height: auto;
+  border-radius: 8px;
+}
+
+.admin-image-preview figcaption {
+  font-size: 12px;
+}
+
+.admin-scenario-preview {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.admin-scenario-preview summary {
+  cursor: pointer;
+  color: #3157cc;
+  font-weight: 600;
+}
+
+.admin-scenario-preview-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.admin-scenario-preview-list li {
+  padding: 10px 12px;
+  border: 1px solid #e0e6f0;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.admin-scenario-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.admin-scenario-preview-list p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.admin-recommended-pill {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #edf9f2;
+  color: #17643e;
+  font-size: 11px;
+  font-weight: 700;
+}

@@ -40,6 +40,9 @@ public class AuthSecurityConfig {
         cors.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/auth/**", cors);
+        CorsConfiguration accountCors = new CorsConfiguration(cors);
+        accountCors.setAllowedMethods(List.of("GET", "PATCH", "OPTIONS"));
+        source.registerCorsConfiguration("/api/account/**", accountCors);
         source.registerCorsConfiguration("/api/school-dashboard/**", cors);
         source.registerCorsConfiguration("/api/my-certificates/**", cors);
         source.registerCorsConfiguration("/api/assessment-attempts/*/diagnostic-result", cors);
@@ -59,7 +62,7 @@ public class AuthSecurityConfig {
         // SchoolAccessService verifies current database roles and school assignments.
         // Unscoped identity CRUD must not let callers rewrite the roles/school used below.
         // Provision assignments through trusted database administration until a management flow exists.
-        http.securityMatcher("/api/auth/**", "/api/school-dashboard/**", "/api/module-progress/**", viewerPath,
+        http.securityMatcher("/api/auth/**", "/api/account/**", "/api/school-dashboard/**", "/api/module-progress/**", viewerPath,
                 "/api/users/**", "/api/user-roles/**", "/api/roles/**", "/api/schools/**",
                 "/api/certificates/**", "/api/my-certificates/**",
                 "/api/assessment-attempts/*/diagnostic-result", "/api/diagnostic-results/**",
