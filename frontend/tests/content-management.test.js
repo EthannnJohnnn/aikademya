@@ -21,6 +21,9 @@ const { default: ScenariosTab } = await server.ssrLoadModule(
 const { default: CompetencyMappingsTab } = await server.ssrLoadModule(
   "/src/features/content-admin/components/CompetencyMappingsTab.jsx",
 );
+const { default: DiagnosticsTab } = await server.ssrLoadModule(
+  "/src/features/content-admin/components/DiagnosticsTab.jsx",
+);
 const { default: ConfirmDeleteDialog } = await server.ssrLoadModule(
   "/src/features/content-admin/components/ConfirmDeleteDialog.jsx",
 );
@@ -139,6 +142,34 @@ test("scenario, competency, and mapping validators enforce interactive option an
 
   assert.equal(validation.validateCompetencyForm({ name: "   " }).valid, false);
   assert.equal(validation.validateCompetencyForm({ name: "Privacy Awareness" }).valid, true);
+  assert.equal(validation.validateAssessmentForm({ title: "   " }).valid, false);
+  assert.equal(validation.validateAssessmentForm({ title: "AI Literacy Baseline" }).valid, true);
+  assert.equal(
+    validation.validateDiagnosticQuestionForm({
+      assessmentId: 1,
+      competencyId: 2,
+      questionType: "STANDARD",
+      prompt: "How do you verify AI outputs?",
+      choices: [
+        { label: "Check sources", rubricPoints: "3" },
+        { label: "Skip checking", rubricPoints: "0" },
+      ],
+    }).valid,
+    true,
+  );
+  assert.equal(
+    validation.validateDiagnosticQuestionForm({
+      assessmentId: 1,
+      competencyId: 2,
+      questionType: "STANDARD",
+      prompt: "Duplicate choices test",
+      choices: [
+        { label: "Same", rubricPoints: "1" },
+        { label: "same", rubricPoints: "2" },
+      ],
+    }).valid,
+    false,
+  );
   assert.equal(validation.validateMappingForm({ competencyId: 1, moduleId: 2, displayOrder: "0" }).valid, false);
   assert.deepEqual(
     validation.validateMappingForm({ competencyId: "1", moduleId: "2", displayOrder: "3" }).payload,
@@ -228,7 +259,14 @@ test("ContentManagementPage, tabs, and native ConfirmDeleteDialog render accessi
   assert.match(pageHtml, /Modules &amp; Lessons/);
   assert.match(pageHtml, /Interactive Scenarios/);
   assert.match(pageHtml, /Competency Mappings/);
+  assert.match(pageHtml, /Diagnostics/);
   assert.match(pageHtml, /Loading learning content/);
+
+  const diagnosticsTabHtml = renderToStaticMarkup(React.createElement(DiagnosticsTab, {
+    onFeedback: () => {},
+  }));
+  assert.match(diagnosticsTabHtml, /Diagnostic assessments/);
+  assert.match(diagnosticsTabHtml, /Create diagnostic/);
 
   const modulesTabHtml = renderToStaticMarkup(React.createElement(ModulesLessonsTab, {
     modules: [{ id: 1, title: "Prompt Engineering", description: "Structured prompts", lessonCount: 3 }],

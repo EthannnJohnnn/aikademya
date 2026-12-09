@@ -294,3 +294,120 @@ export function validateMappingForm({ competencyId, moduleId, displayOrder }) {
     },
   };
 }
+
+export function createDiagnosticChoiceDraft(points = "") {
+  return {
+    id: `choice-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    label: "",
+    rubricPoints: points === "" ? "" : String(points),
+  };
+}
+
+export function validateAssessmentForm({ title = "" }) {
+  const errors = {};
+  const cleanTitle = title.trim();
+  if (!cleanTitle) {
+    errors.title = "Diagnostic title is required.";
+  } else if (cleanTitle.length > 255) {
+    errors.title = "Diagnostic title must be 255 characters or fewer.";
+  }
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: { title: cleanTitle },
+  };
+}
+
+export function validateDiagnosticQuestionForm({
+  assessmentId,
+  competencyId,
+  questionType = "STANDARD",
+  prompt = "",
+  choices = [],
+}) {
+  const errors = {};
+  const parsedAssessmentId = parsePositiveInt(assessmentId);
+  const parsedCompetencyId = parsePositiveInt(competencyId);
+
+  if (!parsedAssessmentId.ok || parsedAssessmentId.value === null) {
+    errors.assessmentId = "Select a diagnostic assessment.";
+  }
+  if (!parsedCompetencyId.ok || parsedCompetencyId.value === null) {
+    errors.competencyId = "Select a competency for this question.";
+  }
+
+  const normalizedType = questionType === "SCENARIO" ? "SCENARIO" : "STANDARD";
+  const cleanPrompt = prompt.trim();
+  if (!cleanPrompt) {
+    errors.prompt = "Question prompt is required.";
+  } else if (cleanPrompt.length > 2000) {
+    errors.prompt = "Question prompt must be 2,000 characters or fewer.";
+  }
+
+  if (!Array.isArray(choices) || choices.length < 2 || choices.length > 6) {
+    errors.choices = "Provide between 2 and 6 answer choices.";
+  }
+
+  const choiceRows = [];
+  const cleanLabels = [];
+  const seenLabels = new Set();
+  const parsedPoints = [];
+  let hasAnyPoint = false;
+  let missingAnyPoint = false;
+
+  (Array.isArray(choices) ? choices : []).forEach((choice, index) => {
+    const rowError = {};
+    const label = String(choice.label ?? "").trim();
+    if (!label) {
+      rowError.label = "Choice text is required.";
+    } else if (label.length > 300) {
+      rowError.label = "Choice text must be 300 characters or fewer.";
+    } else {
+      const lower = label.toLowerCase();
+      if (seenLabels.has(lower)) {
+        rowError.label = "Choice labels must be unique.";
+      }
+      seenLabels.add(lower);
+    }
+    cleanLabels.push(label);
+
+    if (normalizedType === "STANDARD") {
+      const rawPoints = String(choice.rubricPoints ?? "").trim();
+      if (rawPoints === "") {
+        missingAnyPoint = true;
+        parsedPoints.push(null);
+      } else {
+        hasAnyPoint = true;
+        const num = Number(rawPoints);
+        if (!Number.isFinite(num) || num < 0) {
+          rowError.rubricPoints = "Points must be 0 or greater.";
+          parsedPoints.push(null);
+        } else {
+          parsedPoints.push(num);
+        }
+      }
+    }
+
+    choiceRows[index] = rowError;
+  });
+
+  if (normalizedType === "STANDARD" && hasAnyPoint && missingAnyPoint) {
+    errors.choices = "Provide rubric points for every choice, or leave all points blank.";
+  }
+  if (choiceRows.some(row => Object.keys(row).length > 0)) {
+    errors.choiceRows = choiceRows;
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    payload: {
+      assessmentId: parsedAssessmentId.value,
+      competencyId: parsedCompetencyId.value,
+      questionType: normalizedType,
+      prompt: cleanPrompt,
+      choices: cleanLabels,
+      choicePoints: normalizedType === "STANDARD" && hasAnyPoint && !missingAnyPoint ? parsedPoints : null,
+    },
+  };
+}
