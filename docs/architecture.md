@@ -14,8 +14,8 @@ no generative-AI service is required by the current architecture.
 
 | Area | Present in the repository | Pending or limited |
 | --- | --- | --- |
-| Frontend | React, Vite, JavaScript/JSX, React Router, shared layouts, login/account UI, minimal teacher dashboard and session API client | Account-self-service integration remains pending |
-| Backend | Java 21 target, Spring Boot, Spring MVC, Jakarta Validation, Spring Data JPA, Spring Security; session authentication and CRUD layers | Account-self-service endpoints and authorization for legacy CRUD remain pending |
+| Frontend | React, Vite, JavaScript/JSX, React Router, shared layouts, login/account UI, teacher dashboard and session API client | Account editing is limited to email |
+| Backend | Java 21 target, Spring Boot, Spring MVC, Jakarta Validation, Spring Data JPA, Spring Security; session authentication, own-account email updates and CRUD layers | Authorization for other legacy CRUD remains separate work |
 | Persistence | File-backed H2 locally; Hibernate `ddl-auto=update` | MySQL driver is available but not configured as the active database; production database and migration process need a recorded decision |
 | User administration | User, role, user-role, school and division CRUD | CRUD existence does not establish login or authorization |
 | Learning and assessment | Learning content, assessments, attempts, responses, diagnostic results, competencies, pathways, progress and certificate CRUD | CRUD alone does not demonstrate an integrated learning workflow, scoring rules or certificate issuance process |
@@ -213,7 +213,7 @@ PUT for updates and DELETE for deletion. Expected status patterns are 200 reads/
 relationship conflicts. Verify each endpoint's actual implementation and tests; a
 uniform error-body schema has not yet been established.
 
-AUTH-01 implements the session endpoints below. Account endpoints remain proposed:
+AUTH-01 implements the session endpoints below; account self-service uses the same session:
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -222,8 +222,8 @@ AUTH-01 implements the session endpoints below. Account endpoints remain propose
 | POST | `/api/auth/login` | Verify credentials and establish a server session |
 | GET | `/api/auth/me` | Read the authenticated user |
 | POST | `/api/auth/logout` | Invalidate the session |
-| GET | `/api/account/me` | Pending: read the current user's account |
-| PATCH | `/api/account/me` | Pending: update permitted fields on that account |
+| GET | `/api/account/me` | Read the current user's identity and assignments |
+| PATCH | `/api/account/me` | Update only the current user's email; CSRF required |
 
 Requests use `credentials: "include"`; passwords and auth tokens are not stored in
 localStorage. Spring Security handles session persistence, CSRF and explicit credentialed
@@ -232,6 +232,11 @@ token, and returns 204. `/me` returns identity/roles from the database; logout i
 the session. Session cookies are HttpOnly and SameSite=Lax; deployment must use HTTPS
 and Secure cookies. Unrelated legacy CRUD authorization is not covered by this slice.
 Frontend guards only control navigation; clients must never assign their own roles.
+Account endpoints check the current database Teacher/Administrator role and use
+the session user ID, never a caller-supplied target. PATCH validates and normalizes
+email using the existing unique-email column; no schema change is required.
+Both Spring Security and MVC allow credentialed account GET/PATCH from configured
+origins. See [account settings contract and verification](account-settings-fix.md).
 ADMIN-01 also protects `/api/school-dashboard/**` and `/api/module-progress/**`.
 ADMIN-02 protects `/api/admin/content/**` for `Administrator` users (session + CSRF + DB role check)
 and exposes `GET /api/competencies/{competencyId}/modules` for `Teacher` or `Administrator` users
