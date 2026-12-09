@@ -4,24 +4,32 @@ import com.csit321g3.tres.dto.*;
 import com.csit321g3.tres.entity.Competency;
 import com.csit321g3.tres.service.AdminContentService;
 import com.csit321g3.tres.service.CompetencyModuleService;
+import com.csit321g3.tres.service.ContentImageService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/admin/content")
 public class AdminContentController {
     private final AdminContentService contentService;
     private final CompetencyModuleService mappingService;
+    private final ContentImageService imageService;
 
-    public AdminContentController(AdminContentService contentService, CompetencyModuleService mappingService) {
+    public AdminContentController(
+            AdminContentService contentService,
+            CompetencyModuleService mappingService,
+            ContentImageService imageService) {
         this.contentService = contentService;
         this.mappingService = mappingService;
+        this.imageService = imageService;
     }
 
     private <T> ResponseEntity<T> ok(T body) {
@@ -90,6 +98,23 @@ public class AdminContentController {
         contentService.deleteLesson(lessonId, authentication);
     }
 
+    @PutMapping("/modules/{moduleId}/lessons/reorder")
+    public ResponseEntity<List<AdminLessonResponse>> reorderLessons(
+            @PathVariable @Positive Long moduleId,
+            @Valid @RequestBody ReorderIdsRequest request,
+            Authentication authentication) {
+        return ok(contentService.reorderLessons(moduleId, request.ids(), authentication));
+    }
+
+    // --- Uploaded Images ---
+
+    @PostMapping(value = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UploadedImageResponse> uploadImage(
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        return created(imageService.upload(file, authentication));
+    }
+
     // --- Scenarios ---
 
     @GetMapping("/lessons/{lessonId}/scenarios")
@@ -134,11 +159,35 @@ public class AdminContentController {
         return created(contentService.createCompetency(request, authentication));
     }
 
+    @PutMapping("/competencies/{competencyId}")
+    public ResponseEntity<Competency> updateCompetency(
+            @PathVariable @Positive Integer competencyId,
+            @Valid @RequestBody CompetencyRequest request,
+            Authentication authentication) {
+        return ok(contentService.updateCompetency(competencyId, request, authentication));
+    }
+
+    @DeleteMapping("/competencies/{competencyId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCompetency(
+            @PathVariable @Positive Integer competencyId,
+            Authentication authentication) {
+        contentService.deleteCompetency(competencyId, authentication);
+    }
+
     @GetMapping("/competencies/{competencyId}/modules")
     public ResponseEntity<List<CompetencyModuleResponse>> listMappings(
             @PathVariable @Positive Integer competencyId,
             Authentication authentication) {
         return ok(mappingService.listForAdmin(competencyId, authentication));
+    }
+
+    @PutMapping("/competencies/{competencyId}/modules/reorder")
+    public ResponseEntity<List<CompetencyModuleResponse>> reorderMappings(
+            @PathVariable @Positive Integer competencyId,
+            @Valid @RequestBody ReorderIdsRequest request,
+            Authentication authentication) {
+        return ok(mappingService.reorder(competencyId, request.ids(), authentication));
     }
 
     @PutMapping("/competencies/{competencyId}/modules/{moduleId}")

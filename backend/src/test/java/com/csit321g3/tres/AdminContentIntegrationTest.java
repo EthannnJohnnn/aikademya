@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -220,5 +221,114 @@ class AdminContentIntegrationTest {
         mvc.perform(get("/api/competencies/" + competencyId + "/modules").with(as(teacher)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test void uploadsValidImageRejectsInvalidFormatsAndServesToAuthenticatedUsers() throws Exception {
+        byte[] pngHeader = new byte[] {
+            (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13
+        };
+        MockMultipartFile validPng = new MockMultipartFile("file", "diagram.png", "image/png", pngHeader);
+        MockMultipartFile fakeImage = new MockMultipartFile("file", "script.png", "image/png", "<svg/>".getBytes());
+
+        mvc.perform(multipart("/api/admin/content/images").file(validPng).with(as(teacher)).with(csrf()))
+            .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/admin/content/images").file(fakeImage).with(as(admin)).with(csrf()))
+            .andExpect(status().isBadRequest());
+
+        String uploadBody = mvc.perform(multipart("/api/admin/content/images").file(validPng).with(as(admin)).with(csrf()))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.contentType").value("image/png"))
+            .andExpect(jsonPath("$.filename").value("diagram.png"))
+            .andReturn().getResponse().getContentAsString();
+        String imageUrl = JsonPath.read(uploadBody, "$.url");
+
+        // Unauthenticated requests are denied; authenticated Teacher receives the uploaded image bytes
+        mvc.perform(get(imageUrl)).andExpect(status().isUnauthorized());
+        mvc.perform(get(imageUrl).with(as(teacher)))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "image/png"))
+            .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+            .andExpect(content().bytes(pngHeader));
+
+        // LessonRequest accepts the uploaded /api/images/{id} URL
+        String modBody = mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Visual Module\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long moduleId = ((Number) JsonPath.read(modBody, "$.id")).longValue();
+
+        mvc.perform(post("/api/admin/content/lessons").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"moduleId\":" + moduleId + ",\"title\":\"Illustrated Lesson\","
+                    + "\"imageUrl\":\"" + imageUrl + "\",\"imageAlt\":\"Uploaded diagram\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.imageUrl").value(imageUrl));
+    }
+
+    @Test void reordersLessonsAndMappingsAtomicallyAndManagesCompetencyLifecycle() throws Exception {
+        String modBody = mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Reorder Module\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long mod1 = ((Number) JsonPath.read(modBody, "$.id")).longValue();
+
+        String mod2Body = mvc.perform(post("/api/admin/content/modules").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Second Module\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long mod2 = ((Number) JsonPath.read(mod2Body, "$.id")).longValue();
+
+        long lesson1 = ((Number) JsonPath.read(mvc.perform(post("/api/admin/content/lessons").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"moduleId\":" + mod1 + ",\"title\":\"First\",\"lessonOrder\":1}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+        long lesson2 = ((Number) JsonPath.read(mvc.perform(post("/api/admin/content/lessons").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"moduleId\":" + mod1 + ",\"title\":\"Second\",\"lessonOrder\":2}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+
+        mvc.perform(put("/api/admin/content/modules/" + mod1 + "/lessons/reorder").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ids\":[" + lesson2 + "," + lesson1 + "]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(lesson2))
+            .andExpect(jsonPath("$[0].lessonOrder").value(1))
+            .andExpect(jsonPath("$[1].id").value(lesson1))
+            .andExpect(jsonPath("$[1].lessonOrder").value(2));
+
+        mvc.perform(put("/api/admin/content/modules/" + mod1 + "/lessons/reorder").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ids\":[" + lesson1 + "]}"))
+            .andExpect(status().isBadRequest());
+
+        // Competency create, duplicate conflict, rename, mapping reorder, and delete
+        int comp1 = ((Number) JsonPath.read(mvc.perform(post("/api/admin/content/competencies").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Privacy Basics\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.competencyId")).intValue();
+
+        mvc.perform(post("/api/admin/content/competencies").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"privacy basics\"}"))
+            .andExpect(status().isConflict());
+
+        mvc.perform(put("/api/admin/content/competencies/" + comp1).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Data Privacy Awareness\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.name").value("Data Privacy Awareness"));
+
+        mvc.perform(put("/api/admin/content/competencies/" + comp1 + "/modules/" + mod1).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":1}"))
+            .andExpect(status().isOk());
+        mvc.perform(put("/api/admin/content/competencies/" + comp1 + "/modules/" + mod2).with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":2}"))
+            .andExpect(status().isOk());
+
+        mvc.perform(put("/api/admin/content/competencies/" + comp1 + "/modules/reorder").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ids\":[" + mod2 + "," + mod1 + "]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(mod2))
+            .andExpect(jsonPath("$[0].displayOrder").value(1))
+            .andExpect(jsonPath("$[1].id").value(mod1))
+            .andExpect(jsonPath("$[1].displayOrder").value(2));
+
+        mvc.perform(delete("/api/admin/content/competencies/" + comp1).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
     }
 }
