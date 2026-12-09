@@ -34,7 +34,7 @@ export default function TeacherProgressPage() {
   const { user } = useAuth();
   return <section className="account-section teacher-progress" aria-labelledby="dashboard-title">
     <header><span className="eyebrow">YOUR LEARNING JOURNEY</span>
-      <h1 id="dashboard-title">Teacher Dashboard</h1><p className="muted">Welcome, {user.email}.</p>
+      <h1 id="dashboard-title">Teacher Dashboard</h1><p className="muted">Welcome, {user.fullName || user.email}.</p>
       <h2>Your learning journey</h2><Link to="/modules">Browse learning modules</Link>
     </header>
     <TeacherProgressContent key={user.userId} />

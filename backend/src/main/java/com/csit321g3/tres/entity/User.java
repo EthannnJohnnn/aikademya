@@ -20,6 +20,9 @@ public class User {
     @Column(name = "email", nullable = false)
     private String email;
 
+    @Column(name = "full_name", length = 120)
+    private String fullName;
+
     // Legacy rows can have a null key, including historical case-variant duplicates.
     @JsonIgnore
     @Column(name = "normalized_email")
@@ -65,5 +68,13 @@ public class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
     }
 }

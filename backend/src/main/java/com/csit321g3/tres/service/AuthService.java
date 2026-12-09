@@ -44,8 +44,16 @@ public class AuthService {
     public SessionResponse current(Integer id) {
         User user = users.findById(id).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session is no longer valid"));
-        return new SessionResponse(user.getUserId(), user.getEmail(),
-            user.getSchool() == null ? null : user.getSchool().getSchoolId(),
+        var school = user.getSchool();
+        String schoolName = school == null ? null : school.getSchoolName();
+        String divisionName = school == null || school.getDivision() == null ? null : school.getDivision().getName();
+        return new SessionResponse(
+            user.getUserId(),
+            user.getEmail(),
+            user.getFullName(),
+            school == null ? null : school.getSchoolId(),
+            schoolName,
+            divisionName,
             roles.findByUserUserId(id).stream().map(link -> link.getRole().getRoleName()).toList());
     }
 }
