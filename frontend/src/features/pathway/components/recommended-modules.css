@@ -1,0 +1,35 @@
+.recommended-module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.recommended-module-grid .settings-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recommended-module-grid .settings-card p {
+  white-space: pre-wrap;
+}
+
+.recommendation-empty {
+  padding: 1.5rem;
+  border: 1px dashed #cbd4e4;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.recommendation-empty h2,
+.recommendation-empty p {
+  margin: 0;
+}
+
+.recommendation-empty p {
+  margin-top: .5rem;
+  color: #526078;
+}
+
+.recommendation-error p {
+  margin: 0 0 1rem;
+}

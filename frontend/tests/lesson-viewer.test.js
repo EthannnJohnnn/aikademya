@@ -45,6 +45,7 @@ test("reader shows lesson outline, completion progress, status pills and all-com
   assert.match(allDone, /href="\/certificates"[^>]*>View certificates/);
   assert.match(allDone, /href="\/dashboard"[^>]*>Teacher dashboard/);
   assert.match(allDone, /href="\/modules"[^>]*>Browse more modules/);
+  assert.match(allDone, /submit an answer to each interactive scenario/);
   assert.match(allDone, /Saved to your lesson progress\./);
   assert.doesNotMatch(allDone, /Resume:/);
 });

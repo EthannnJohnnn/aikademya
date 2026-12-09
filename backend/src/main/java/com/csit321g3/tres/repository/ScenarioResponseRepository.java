@@ -18,4 +18,12 @@ public interface ScenarioResponseRepository extends JpaRepository<ScenarioRespon
     Optional<ScenarioResponse> findByTeacherUserIdAndScenarioId(Integer teacherId, Long scenarioId);
 
     void deleteByScenarioId(Long scenarioId);
+
+    @Query("""
+        select distinct r.teacher.userId as teacherId, r.scenario.lesson.module.id as moduleId
+        from ScenarioResponse r
+        order by r.teacher.userId, r.scenario.lesson.module.id
+        """)
+    org.springframework.data.domain.Slice<LessonCompletionRepository.CompletedModule> findRespondedModules(
+        org.springframework.data.domain.Pageable pageable);
 }

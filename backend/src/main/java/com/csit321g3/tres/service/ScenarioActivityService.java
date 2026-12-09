@@ -31,15 +31,17 @@ public class ScenarioActivityService {
     private final ScenarioRepository scenarios;
     private final ScenarioOptionRepository options;
     private final ScenarioResponseRepository responses;
+    private final LessonProgressService progress;
 
     public ScenarioActivityService(SchoolAccessService access, LessonRepository lessons,
                                    ScenarioRepository scenarios, ScenarioOptionRepository options,
-                                   ScenarioResponseRepository responses) {
+                                   ScenarioResponseRepository responses, LessonProgressService progress) {
         this.access = access;
         this.lessons = lessons;
         this.scenarios = scenarios;
         this.options = options;
         this.responses = responses;
+        this.progress = progress;
     }
 
     private User teacher(Authentication authentication) {
@@ -86,6 +88,7 @@ public class ScenarioActivityService {
     public ViewerScenarioAttempt respond(Long moduleId, Long lessonId, Long scenarioId, Long optionId,
                                          Authentication authentication) {
         var user = teacher(authentication);
+        progress.lockTeacher(user.getUserId());
         var scenario = scenarios.findLockedByIdAndLessonIdAndLessonModuleId(scenarioId, lessonId, moduleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
@@ -98,13 +101,17 @@ public class ScenarioActivityService {
         Instant now = Instant.now();
         ScenarioResponse response = responses.findByTeacherUserIdAndScenarioId(user.getUserId(), scenarioId)
                 .map(existing -> {
-                    existing.setSelectedOption(selectedOption);
-                    existing.setRespondedAt(now);
+                    if (!existing.getSelectedOption().getId().equals(optionId)) {
+                        existing.setSelectedOption(selectedOption);
+                        existing.setRespondedAt(now);
+                    }
                     return existing;
                 })
                 .orElseGet(() -> new ScenarioResponse(user, scenario, selectedOption, now));
 
-        return toAttempt(responses.save(response));
+        responses.saveAndFlush(response);
+        progress.advance(user, scenario.getLesson().getModule());
+        return toAttempt(response);
     }
 
     private ViewerScenarioAttempt toAttempt(ScenarioResponse response) {

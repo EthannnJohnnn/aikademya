@@ -1,5 +1,9 @@
 # PROG-01 lesson integration handoff
 
+Historical lesson-only handoff. The later approved scenario integration is
+documented in [the current handoff](prog-01-scenario-integration-review.md);
+its completion rule supersedes the deferred-scenario notes below.
+
 Outcome: approved lesson integration implemented locally on 8 December 2026.
 Task: [PROG-01 #33](https://github.com/EthannnJohnnn/aikademya/issues/33).
 Branch: `codex/33-lesson-progress-integration`, based on `origin/main` at `391cdcd`.

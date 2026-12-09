@@ -219,8 +219,10 @@ class ScenarioActivityIntegrationTest {
         mvc.perform(get(path).with(as(teacher()))).andExpect(status().isOk())
             .andExpect(jsonPath("$[0].attempt").doesNotExist());
 
-        // PROG-01 module progress remains untouched until shared contract agreement
-        mvc.perform(get("/api/module-progress/mine").with(as(teacher))).andExpect(jsonPath("$.modules").isEmpty());
+        // An answer starts progress, but does not mark its lesson complete.
+        mvc.perform(get("/api/module-progress/mine").with(as(teacher)))
+            .andExpect(jsonPath("$.modules.length()").value(1))
+            .andExpect(jsonPath("$.modules[0].status").value("IN_PROGRESS"));
 
         // Deleting scenario cascades cleanly to options and responses
         mvc.perform(delete("/api/scenarios/" + scenarioId)).andExpect(status().isNoContent());
