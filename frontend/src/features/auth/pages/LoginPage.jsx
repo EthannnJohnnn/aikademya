@@ -4,6 +4,7 @@ import useAuth from "../hooks/useAuth";
 import { errorMessage } from "../../../lib/apiClient";
 import { emailError } from "../../../lib/validation";
 import { loginDestination } from "../lib/roleAccess";
+import { ModuleIllustration } from "../../../components/ui/Visuals";
 
 export default function LoginPage() {
   const { user, initialLoading, sessionError, login } = useAuth();
@@ -59,21 +60,45 @@ export default function LoginPage() {
   return (
     <div className="login-grid">
       <aside className="login-story" aria-label="About AIKademya">
-        <span className="eyebrow">FOR THE EDUCATORS OF TOMORROW</span>
-        <h1>Teach with purpose.<br /><span>Grow with AI.</span></h1>
-        <p>Your next chapter in responsible AI starts here. Build the knowledge and confidence to bring thoughtful AI use into your classroom.</p>
-        <div className="learning-art" aria-hidden="true"><span>AI</span><div className="art-orbit" /><div className="art-dot" /></div>
-        <div className="story-note"><span className="note-icon" aria-hidden="true">✦</span><p>Practical learning.<br /><strong>Made for Philippine educators.</strong></p></div>
+        <div className="auth-hero-art" aria-hidden="true">
+          <ModuleIllustration variant={0} />
+        </div>
+        <span className="eyebrow">AI literacy for Philippine educators</span>
+        <h1>Teach with clarity.<br /><span>Use AI responsibly.</span></h1>
+        <p>Practical diagnostics, structured classroom modules, and scenario practice built around real teaching decisions.</p>
+        <ol className="auth-program-list" aria-label="Program steps">
+          <li>
+            <span className="auth-step-index is-sky">01</span>
+            <div>
+              <strong>Baseline diagnostic</strong>
+              <span>Pinpoint strengths and priority AI competencies</span>
+            </div>
+          </li>
+          <li>
+            <span className="auth-step-index is-amber">02</span>
+            <div>
+              <strong>Guided classroom modules</strong>
+              <span>Work through concise lessons and interactive scenarios</span>
+            </div>
+          </li>
+          <li>
+            <span className="auth-step-index is-emerald">03</span>
+            <div>
+              <strong>Verified certificates</strong>
+              <span>Track school progress and download completion credentials</span>
+            </div>
+          </li>
+        </ol>
       </aside>
       <section className="auth-card login-card" aria-labelledby="login-title">
-        <span className="eyebrow">WELCOME TO AIKADEMYA</span>
-        <h2 id="login-title">Welcome back</h2>
-        <p className="muted">Sign in to continue your learning journey.</p>
+        <span className="eyebrow">Account access</span>
+        <h2 id="login-title">Sign in to AIKademya</h2>
+        <p className="muted">Enter your registered email and password to continue</p>
         {(serverError || sessionError) && <div className="message message-error" role="alert">{serverError || sessionError}</div>}
         <form className="form" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
           <div className="form-field">
             <label htmlFor="login-email">Email address</label>
-            <input ref={emailInput} id="login-email" name="email" type="email" autoComplete="username" required value={email} onChange={handleEmailChange} disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} placeholder="you@example.com" />
+            <input ref={emailInput} id="login-email" name="email" type="email" autoComplete="username" required value={email} onChange={handleEmailChange} disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} placeholder="you@school.edu.ph" />
             {errors.email && <span id="email-error" className="field-error">{errors.email}</span>}
           </div>
           <div className="form-field">
@@ -84,11 +109,10 @@ export default function LoginPage() {
             </div>
             {errors.password && <span id="password-error" className="field-error">{errors.password}</span>}
           </div>
-          <button className="primary-button" disabled={submitting} type="submit">{submitting ? "Signing in…" : "Sign In"}<span aria-hidden="true"> →</span></button>
+          <button className="primary-button" disabled={submitting} type="submit">{submitting ? "Signing in…" : "Sign in"}<span aria-hidden="true"> →</span></button>
           <span className="sr-only" role="status">{submitting ? "Signing in. Please wait." : ""}</span>
         </form>
         <p className="signup-note">New to AIKademya? <Link to="/register">Create an account</Link></p>
-        <p className="login-footnote">A little learning. A lasting impact.</p>
       </section>
     </div>
   );

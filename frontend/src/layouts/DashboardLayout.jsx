@@ -26,24 +26,24 @@ function roleSummary(roles) {
 
 function pageHeadingFor(pathname) {
   if (pathname.startsWith("/admin/content")) {
-    return ["Content Studio", "Author modules, lessons, scenarios, and competency mappings."];
+    return ["Content Studio", "Author modules, lessons, scenarios, and competency mappings"];
   }
   if (pathname.startsWith("/admin/dashboard")) {
-    return ["School Overview", "Monitor teacher engagement and learning milestones."];
+    return ["School Overview", "Monitor teacher progress and school-wide completion"];
   }
   if (pathname.startsWith("/modules")) {
-    return ["Learning Modules", "Build practical, responsible AI habits for your classroom."];
+    return ["Learning Modules", "Self-paced lessons and classroom AI scenarios"];
   }
   if (pathname.startsWith("/diagnostic")) {
-    return ["AI Literacy Diagnostic", "Assess competencies and unlock your personalized pathway."];
+    return ["AI Literacy Diagnostic", "Assess competencies and generate your learning pathway"];
   }
   if (pathname.startsWith("/certificates")) {
-    return ["Certificates", "Issue and download your completed training certificates."];
+    return ["Certificates", "Issue and download verified training certificates"];
   }
   if (pathname.startsWith("/account")) {
-    return ["Account Settings", "Manage your profile and role assignment details."];
+    return ["Account Settings", "Profile details and assigned roles"];
   }
-  return ["Welcome back!", "Continue your AI literacy journey with AIKademya."];
+  return ["Teacher Dashboard", "Track modules, competencies, and certificates"];
 }
 
 function SidebarLinks({ items, onNavigate }) {
@@ -61,7 +61,7 @@ function SidebarLinks({ items, onNavigate }) {
         className={({ isActive }) => `sidebar-nav-link${isActive ? " is-active" : ""}`}
         onClick={onNavigate}
       >
-        <NavRouteIcon path={item.path} size={18} />
+        <NavRouteIcon path={item.path} size={16} />
         <span>{item.label}</span>
       </NavLink>
     );
@@ -138,7 +138,7 @@ export default function DashboardLayout() {
         <div className="sidebar-top">
           <Link to={homeFor(user)} className="brand-lockup">
             <span className="brand-mark">
-              <BrandLogoIcon size={18} />
+              <BrandLogoIcon size={24} />
             </span>
             <span className="brand-text">
               <span className="brand">AIKademya</span>
@@ -155,7 +155,7 @@ export default function DashboardLayout() {
             onClick={handleLogout}
             disabled={pending}
           >
-            <LogoutIcon size={18} />
+            <LogoutIcon size={16} />
             <span>{pending ? "Signing out…" : "Logout"}</span>
           </button>
         </div>
@@ -179,7 +179,7 @@ export default function DashboardLayout() {
           <div className="mobile-drawer-header">
             <Link to={homeFor(user)} className="brand-lockup" onClick={() => setDrawerOpen(false)}>
               <span className="brand-mark">
-                <BrandLogoIcon size={18} />
+                <BrandLogoIcon size={24} />
               </span>
               <span className="brand">AIKademya</span>
             </Link>
@@ -190,7 +190,7 @@ export default function DashboardLayout() {
               autoFocus
               onClick={() => setDrawerOpen(false)}
             >
-              <CloseIcon size={18} />
+              <CloseIcon size={16} />
             </button>
           </div>
           <SidebarLinks items={items} onNavigate={() => setDrawerOpen(false)} />
@@ -201,7 +201,7 @@ export default function DashboardLayout() {
               onClick={handleLogout}
               disabled={pending}
             >
-              <LogoutIcon size={18} />
+              <LogoutIcon size={16} />
               <span>{pending ? "Signing out…" : "Logout"}</span>
             </button>
           </div>
@@ -220,7 +220,7 @@ export default function DashboardLayout() {
               aria-controls={drawerId}
               onClick={() => setDrawerOpen(true)}
             >
-              <MenuIcon size={20} />
+              <MenuIcon size={18} />
             </button>
             <div className="topbar-heading">
               <strong className="topbar-title">{topTitle}</strong>

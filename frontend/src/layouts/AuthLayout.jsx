@@ -7,7 +7,7 @@ export default function AuthLayout() {
       <header className="auth-header">
         <Link to="/login" className="brand-lockup">
           <span className="brand-mark">
-            <BrandLogoIcon size={18} />
+            <BrandLogoIcon size={24} />
           </span>
           <span className="brand">AIKademya</span>
         </Link>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ModuleIllustration } from "../../../components/ui/Visuals";
 import RegistrationForm from "../components/RegistrationForm";
 
 export default function RegisterPage() {
@@ -9,28 +10,45 @@ export default function RegisterPage() {
   return (
     <div className="login-grid">
       <aside className="login-story" aria-label="About AIKademya">
-        <span className="eyebrow">START YOUR AI LITERACY JOURNEY</span>
-        <h1>Learn with clarity.<br /><span>Lead with AI.</span></h1>
+        <div className="auth-hero-art" aria-hidden="true">
+          <ModuleIllustration variant={2} />
+        </div>
+        <span className="eyebrow">Teacher onboarding</span>
+        <h1>Structured AI training<br /><span>for everyday classrooms.</span></h1>
         <p>
-          Create your teacher account to take the AI literacy diagnostic, explore guided classroom
-          modules, and earn completion certificates.
+          Create a teacher account to take the baseline diagnostic, follow a personalized module
+          sequence, and earn verified completion certificates.
         </p>
-        <div className="learning-art" aria-hidden="true">
-          <span>AI</span>
-          <div className="art-orbit" />
-          <div className="art-dot" />
-        </div>
-        <div className="story-note">
-          <span className="note-icon" aria-hidden="true">✦</span>
-          <p>Structured, classroom-ready training.<br /><strong>Built for Philippine educators.</strong></p>
-        </div>
+        <ol className="auth-program-list" aria-label="Program steps">
+          <li>
+            <span className="auth-step-index is-sky">01</span>
+            <div>
+              <strong>Baseline diagnostic</strong>
+              <span>Identify current AI literacy across core competencies</span>
+            </div>
+          </li>
+          <li>
+            <span className="auth-step-index is-amber">02</span>
+            <div>
+              <strong>Personalized pathway</strong>
+              <span>Focus first on modules matched to your classroom goals</span>
+            </div>
+          </li>
+          <li>
+            <span className="auth-step-index is-emerald">03</span>
+            <div>
+              <strong>Verified certificates</strong>
+              <span>Export completion records once your modules are finished</span>
+            </div>
+          </li>
+        </ol>
       </aside>
 
       <section className="auth-card login-card" aria-labelledby="register-title">
-        <span className="eyebrow">TEACHER REGISTRATION</span>
+        <span className="eyebrow">Teacher registration</span>
         <h1 id="register-title" className="register-heading">Create a teacher account</h1>
         {!registered && (
-          <p className="muted">Enter your email and a secure password to get started.</p>
+          <p className="muted">Enter your email address and choose a password</p>
         )}
 
         {registered ? (
@@ -53,7 +71,6 @@ export default function RegisterPage() {
         <p className="signup-note">
           Already have an account? <Link to="/login">Back to sign in</Link>
         </p>
-        <p className="login-footnote">A little learning. A lasting impact.</p>
       </section>
     </div>
   );
