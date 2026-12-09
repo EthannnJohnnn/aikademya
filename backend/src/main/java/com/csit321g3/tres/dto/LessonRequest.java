@@ -15,9 +15,10 @@ public record LessonRequest(
         @Size(max = 255) String imageAlt,
         @Positive Integer lessonOrder) {
 
-    @AssertTrue(message = "Use an absolute HTTPS image URL")
+    @AssertTrue(message = "Use an absolute HTTPS image URL or uploaded /api/images/{id} path")
     public boolean isImageUrlValid() {
         if (imageUrl == null || imageUrl.isEmpty()) return true;
+        if (imageUrl.matches("^/api/images/[1-9]\\d*$")) return true;
         try {
             URI uri = URI.create(imageUrl);
             return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null

@@ -33,6 +33,22 @@ test("each module card links its title to its own detail page and handles legacy
   assert.match(render("Learn AI"), /href="\/modules\/7"[^>]*>Foundations<\/a>/);
   assert.match(render("Learn AI"), /Learn AI/);
   assert.match(render(null), /No description available/);
+
+  const completedHtml = renderToStaticMarkup(React.createElement(MemoryRouter, null,
+    React.createElement(ModuleCard, {
+      module: { id: 7, title: "Foundations", description: "Learn AI" },
+      status: "COMPLETED",
+    })));
+  assert.match(completedHtml, /Completed/);
+  assert.match(completedHtml, /Review module/);
+
+  const inProgressHtml = renderToStaticMarkup(React.createElement(MemoryRouter, null,
+    React.createElement(ModuleCard, {
+      module: { id: 7, title: "Foundations", description: "Learn AI" },
+      status: "IN_PROGRESS",
+    })));
+  assert.match(inProgressHtml, /In progress/);
+  assert.match(inProgressHtml, /Continue learning/);
 });
 
 test("recommended module list renders loading, error, empty, and module-card states", () => {

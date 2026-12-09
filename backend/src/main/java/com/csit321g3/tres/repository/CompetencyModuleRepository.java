@@ -19,5 +19,9 @@ public interface CompetencyModuleRepository extends JpaRepository<CompetencyModu
 
     Optional<CompetencyModule> findByCompetencyCompetencyIdAndModuleId(Integer competencyId, Long moduleId);
 
+    List<CompetencyModule> findByCompetencyCompetencyIdOrderByDisplayOrderAscModuleIdAsc(Integer competencyId);
+
     void deleteByModuleId(Long moduleId);
+
+    void deleteByCompetencyCompetencyId(Integer competencyId);
 }

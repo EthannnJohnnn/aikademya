@@ -1,4 +1,7 @@
 const POSITIVE_INT_PATTERN = /^[1-9]\d*$/;
+const UPLOADED_IMAGE_PATH = /^\/api\/images\/[1-9]\d*$/;
+const ALLOWED_UPLOAD_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+export const MAX_IMAGE_UPLOAD_BYTES = 2 * 1024 * 1024;
 
 export function parsePositiveInt(value) {
   if (value === null || value === undefined) return { ok: true, value: null };
@@ -25,6 +28,39 @@ export function isValidHttpsUrl(value) {
   } catch {
     return false;
   }
+}
+
+export function isValidLessonImageUrl(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return true;
+  if (UPLOADED_IMAGE_PATH.test(trimmed)) return true;
+  return isValidHttpsUrl(trimmed);
+}
+
+export function validateImageUploadFile(file) {
+  if (!file) return "Choose an image file to upload.";
+  if (file.type && !ALLOWED_UPLOAD_TYPES.has(file.type.toLowerCase())) {
+    return "Only PNG, JPEG, WebP, and GIF images are supported.";
+  }
+  if (typeof file.size === "number" && file.size > MAX_IMAGE_UPLOAD_BYTES) {
+    return "Image must be 2 MB or smaller.";
+  }
+  if (typeof file.size === "number" && file.size <= 0) {
+    return "The selected image file is empty.";
+  }
+  return "";
+}
+
+export function moveItemInList(items, index, direction) {
+  if (!Array.isArray(items)) return null;
+  const target = index + direction;
+  if (index < 0 || index >= items.length || target < 0 || target >= items.length) {
+    return null;
+  }
+  const copy = [...items];
+  const [moved] = copy.splice(index, 1);
+  copy.splice(target, 0, moved);
+  return copy;
 }
 
 export function validateModuleForm({ title = "", description = "" }) {
@@ -81,8 +117,8 @@ export function validateLessonForm({
   const cleanImageUrl = imageUrl.trim();
   if (cleanImageUrl.length > 2048) {
     errors.imageUrl = "Image URL must be 2,048 characters or fewer.";
-  } else if (cleanImageUrl && !isValidHttpsUrl(cleanImageUrl)) {
-    errors.imageUrl = "Use an absolute HTTPS image URL without credentials.";
+  } else if (cleanImageUrl && !isValidLessonImageUrl(cleanImageUrl)) {
+    errors.imageUrl = "Use an absolute HTTPS image URL without credentials, or upload an image file.";
   }
 
   const cleanImageAlt = imageAlt.trim();

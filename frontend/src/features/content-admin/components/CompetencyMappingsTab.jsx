@@ -1,18 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   contentAdminError,
   createAdminCompetency,
+  deleteAdminCompetency,
   deleteCompetencyModule,
   listAdminCompetencies,
   listCompetencyModules,
+  reorderCompetencyModules,
+  updateAdminCompetency,
   upsertCompetencyModule,
 } from "../api/contentAdminApi";
 import {
-  parsePositiveInt,
+  moveItemInList,
   validateCompetencyForm,
   validateMappingForm,
 } from "../lib/contentValidation";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
+
+function focusAndScroll(ref) {
+  if (!ref.current) return;
+  if (typeof window !== "undefined" && typeof ref.current.scrollIntoView === "function") {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    ref.current.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  }
+  ref.current.focus?.();
+}
 
 export default function CompetencyMappingsTab({ modules, onFeedback }) {
   const [competencyReload, setCompetencyReload] = useState(0);
@@ -35,21 +47,19 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
     items: [],
     error: "",
   });
+  const [reorderingMappings, setReorderingMappings] = useState(false);
 
-  // Create competency form
+  // Create / edit competency form
+  const [editingCompetencyId, setEditingCompetencyId] = useState(null);
   const [competencyName, setCompetencyName] = useState("");
   const [competencyErrors, setCompetencyErrors] = useState({});
   const [savingCompetency, setSavingCompetency] = useState(false);
+  const competencyInputRef = useRef(null);
 
   // Assign module form
   const [assignModuleId, setAssignModuleId] = useState("");
-  const [assignDisplayOrder, setAssignDisplayOrder] = useState("1");
   const [assignErrors, setAssignErrors] = useState({});
   const [savingMapping, setSavingMapping] = useState(false);
-
-  // Inline display-order edits keyed by moduleId
-  const [orderDrafts, setOrderDrafts] = useState({});
-  const [updatingModuleId, setUpdatingModuleId] = useState(null);
 
   // Delete confirmation dialog state
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -112,11 +122,23 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
 
   function selectCompetency(competencyId) {
     setChosenCompetencyId(competencyId);
-    setOrderDrafts({});
     setAssignErrors({});
   }
 
-  async function handleCreateCompetency(event) {
+  function startEditCompetency(comp) {
+    setEditingCompetencyId(comp.competencyId);
+    setCompetencyName(comp.name || "");
+    setCompetencyErrors({});
+    focusAndScroll(competencyInputRef);
+  }
+
+  function resetCompetencyForm() {
+    setEditingCompetencyId(null);
+    setCompetencyName("");
+    setCompetencyErrors({});
+  }
+
+  async function handleSaveCompetency(event) {
     event.preventDefault();
     const check = validateCompetencyForm({ name: competencyName });
     if (!check.valid) {
@@ -128,13 +150,20 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
     setSavingCompetency(true);
     setCompetencyErrors({});
     try {
-      const created = await createAdminCompetency(check.payload);
-      setCompetencyName("");
-      setChosenCompetencyId(created?.competencyId ?? null);
+      const saved = editingCompetencyId
+        ? await updateAdminCompetency(editingCompetencyId, check.payload)
+        : await createAdminCompetency(check.payload);
+      resetCompetencyForm();
+      setChosenCompetencyId(saved?.competencyId ?? selectedCompetencyId);
       setCompetencyReload(value => value + 1);
-      onFeedback("success", `Created competency “${created.name}”.`);
+      onFeedback(
+        "success",
+        editingCompetencyId
+          ? `Renamed competency to “${saved.name}”.`
+          : `Created competency “${saved.name}”.`,
+      );
     } catch (error) {
-      onFeedback("error", contentAdminError(error, "create-competency"));
+      onFeedback("error", contentAdminError(error, editingCompetencyId ? "update-competency" : "create-competency"));
     } finally {
       setSavingCompetency(false);
     }
@@ -142,14 +171,15 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
 
   async function handleAssignModule(event) {
     event.preventDefault();
+    const nextOrder = mappings.length + 1;
     const check = validateMappingForm({
       competencyId: selectedCompetencyId,
       moduleId: activeAssignModuleId,
-      displayOrder: assignDisplayOrder,
+      displayOrder: nextOrder,
     });
     if (!check.valid) {
       setAssignErrors(check.errors);
-      onFeedback("error", "Please select a module and valid display order.");
+      onFeedback("error", "Please select a module to assign.");
       return;
     }
 
@@ -162,7 +192,6 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
         check.payload.displayOrder,
       );
       setMappingsReload(value => value + 1);
-      setAssignDisplayOrder(String(mappings.length + 2));
       onFeedback("success", `Assigned “${saved.title}” to ${selectedCompetency?.name || "competency"}.`);
     } catch (error) {
       onFeedback("error", contentAdminError(error, "save-mapping"));
@@ -171,22 +200,21 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
     }
   }
 
-  async function handleUpdateOrder(mapping) {
-    const rawValue = orderDrafts[mapping.id] ?? String(mapping.displayOrder);
-    const parsed = parsePositiveInt(rawValue);
-    if (!parsed.ok || parsed.value === null) {
-      onFeedback("error", "Display order must be a whole number greater than 0.");
-      return;
-    }
-    setUpdatingModuleId(mapping.id);
+  async function handleMoveMapping(index, direction) {
+    const reordered = moveItemInList(mappings, index, direction);
+    if (!reordered || !selectedCompetencyId) return;
+    setReorderingMappings(true);
     try {
-      await upsertCompetencyModule(selectedCompetencyId, mapping.id, parsed.value);
-      setMappingsReload(value => value + 1);
-      onFeedback("success", `Updated display order for “${mapping.title}”.`);
+      const updated = await reorderCompetencyModules(
+        selectedCompetencyId,
+        reordered.map(item => item.id),
+      );
+      setMappingsState({ competencyId: selectedCompetencyId, items: updated, error: "" });
+      onFeedback("success", "Updated recommended module priority.");
     } catch (error) {
-      onFeedback("error", contentAdminError(error, "update-mapping"));
+      onFeedback("error", contentAdminError(error, "reorder-mappings"));
     } finally {
-      setUpdatingModuleId(null);
+      setReorderingMappings(false);
     }
   }
 
@@ -194,15 +222,26 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      await deleteCompetencyModule(selectedCompetencyId, pendingDelete.moduleId);
-      setMappingsReload(value => value + 1);
-      onFeedback(
-        "success",
-        `Removed “${pendingDelete.label}” from ${selectedCompetency?.name || "competency"}.`,
-      );
+      if (pendingDelete.kind === "competency") {
+        await deleteAdminCompetency(pendingDelete.competencyId);
+        if (editingCompetencyId === pendingDelete.competencyId) resetCompetencyForm();
+        if (selectedCompetencyId === pendingDelete.competencyId) setChosenCompetencyId(null);
+        setCompetencyReload(value => value + 1);
+        onFeedback("success", `Deleted competency “${pendingDelete.label}”.`);
+      } else {
+        await deleteCompetencyModule(selectedCompetencyId, pendingDelete.moduleId);
+        setMappingsReload(value => value + 1);
+        onFeedback(
+          "success",
+          `Removed “${pendingDelete.label}” from ${selectedCompetency?.name || "competency"}.`,
+        );
+      }
       setPendingDelete(null);
     } catch (error) {
-      onFeedback("error", contentAdminError(error, "delete-mapping"));
+      onFeedback(
+        "error",
+        contentAdminError(error, pendingDelete.kind === "competency" ? "delete-competency" : "delete-mapping"),
+      );
       setPendingDelete(null);
     } finally {
       setDeleting(false);
@@ -259,17 +298,51 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
                     <strong>{comp.name}</strong>
                     <span className="admin-item-meta">Competency #{comp.competencyId}</span>
                   </button>
+                  <div className="admin-item-actions">
+                    <button
+                      type="button"
+                      className="secondary-button admin-small-button"
+                      onClick={() => startEditCompetency(comp)}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      className="danger-outline-button admin-small-button"
+                      onClick={() => setPendingDelete({
+                        kind: "competency",
+                        competencyId: comp.competencyId,
+                        label: comp.name,
+                        title: `Delete “${comp.name}”?`,
+                        description: "This removes the competency and its module mappings. Competencies referenced by diagnostic questions or scores cannot be deleted.",
+                      })}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
 
-        <form className="form admin-subform" onSubmit={handleCreateCompetency} noValidate>
-          <h3>Add competency</h3>
+        <form className="form admin-subform" onSubmit={handleSaveCompetency} noValidate>
+          <div className="admin-form-header">
+            <h3>{editingCompetencyId ? "Rename competency" : "Add competency"}</h3>
+            {editingCompetencyId && (
+              <button
+                type="button"
+                className="secondary-button admin-small-button"
+                onClick={resetCompetencyForm}
+              >
+                Cancel edit
+              </button>
+            )}
+          </div>
           <div className="form-field">
             <label htmlFor="competency-name">Competency name</label>
             <input
+              ref={competencyInputRef}
               id="competency-name"
               type="text"
               required
@@ -288,7 +361,11 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
           </div>
           <div className="admin-form-actions">
             <button type="submit" className="primary-button" disabled={savingCompetency}>
-              {savingCompetency ? "Adding…" : "Add competency"}
+              {savingCompetency
+                ? "Saving…"
+                : editingCompetencyId
+                  ? "Save competency name"
+                  : "Add competency"}
             </button>
           </div>
         </form>
@@ -303,7 +380,7 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
                 : "Recommended module mappings"}
             </h2>
             <p className="muted">
-              Ordered by display priority. Teachers see these modules when this competency needs support.
+              Ordered by display priority. Use Up/Down to adjust recommendation order without conflicts.
             </p>
           </div>
           {selectedCompetency && !mappingsLoading && (
@@ -336,58 +413,52 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
               </div>
             ) : (
               <ol className="admin-item-list">
-                {mappings.map(mapping => {
-                  const draftValue = orderDrafts[mapping.id] ?? String(mapping.displayOrder);
-                  return (
-                    <li key={mapping.id} className="admin-item-card">
-                      <div className="admin-item-summary">
-                        <div className="admin-item-title-row">
-                          <span className="admin-order-pill">Priority {mapping.displayOrder}</span>
-                          <strong>{mapping.title}</strong>
-                        </div>
-                        {mapping.description && (
-                          <p className="admin-item-excerpt">{mapping.description}</p>
-                        )}
+                {mappings.map((mapping, index) => (
+                  <li key={mapping.id} className="admin-item-card">
+                    <div className="admin-item-summary">
+                      <div className="admin-item-title-row">
+                        <span className="admin-order-pill">Priority {index + 1}</span>
+                        <strong>{mapping.title}</strong>
                       </div>
-                      <div className="admin-mapping-controls">
-                        <label className="admin-inline-order">
-                          <span>Order</span>
-                          <input
-                            type="number"
-                            min={1}
-                            step={1}
-                            value={draftValue}
-                            aria-label={`Display order for ${mapping.title}`}
-                            onChange={event => setOrderDrafts(current => ({
-                              ...current,
-                              [mapping.id]: event.target.value,
-                            }))}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="secondary-button admin-small-button"
-                          disabled={updatingModuleId === mapping.id}
-                          onClick={() => handleUpdateOrder(mapping)}
-                        >
-                          {updatingModuleId === mapping.id ? "Saving…" : "Update order"}
-                        </button>
-                        <button
-                          type="button"
-                          className="danger-outline-button admin-small-button"
-                          onClick={() => setPendingDelete({
-                            moduleId: mapping.id,
-                            label: mapping.title,
-                            title: `Remove “${mapping.title}” mapping?`,
-                            description: `This unlinks “${mapping.title}” from “${selectedCompetency.name}”. The learning module itself will not be deleted.`,
-                          })}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
+                      {mapping.description && (
+                        <p className="admin-item-excerpt">{mapping.description}</p>
+                      )}
+                    </div>
+                    <div className="admin-mapping-controls">
+                      <button
+                        type="button"
+                        className="secondary-button admin-small-button"
+                        disabled={reorderingMappings || index === 0}
+                        aria-label={`Move ${mapping.title} up`}
+                        onClick={() => handleMoveMapping(index, -1)}
+                      >
+                        ↑ Up
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-button admin-small-button"
+                        disabled={reorderingMappings || index === mappings.length - 1}
+                        aria-label={`Move ${mapping.title} down`}
+                        onClick={() => handleMoveMapping(index, 1)}
+                      >
+                        ↓ Down
+                      </button>
+                      <button
+                        type="button"
+                        className="danger-outline-button admin-small-button"
+                        onClick={() => setPendingDelete({
+                          kind: "mapping",
+                          moduleId: mapping.id,
+                          label: mapping.title,
+                          title: `Remove “${mapping.title}” mapping?`,
+                          description: `This unlinks “${mapping.title}” from “${selectedCompetency.name}”. The learning module itself will not be deleted.`,
+                        })}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
               </ol>
             )}
 
@@ -401,48 +472,26 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
                 </p>
               ) : (
                 <>
-                  <div className="admin-two-col">
-                    <div className="form-field">
-                      <label htmlFor="mapping-module-select">Learning module</label>
-                      <select
-                        id="mapping-module-select"
-                        value={activeAssignModuleId}
-                        aria-invalid={Boolean(assignErrors.moduleId)}
-                        onChange={event => {
-                          setAssignModuleId(event.target.value);
-                          setAssignErrors(current => ({ ...current, moduleId: undefined }));
-                        }}
-                      >
-                        {unassignedModules.map(mod => (
-                          <option key={mod.id} value={mod.id}>
-                            {mod.title}
-                          </option>
-                        ))}
-                      </select>
-                      {assignErrors.moduleId && (
-                        <span className="field-error" role="alert">{assignErrors.moduleId}</span>
-                      )}
-                    </div>
-
-                    <div className="form-field">
-                      <label htmlFor="mapping-display-order">Display order</label>
-                      <input
-                        id="mapping-display-order"
-                        type="number"
-                        min={1}
-                        step={1}
-                        required
-                        value={assignDisplayOrder}
-                        aria-invalid={Boolean(assignErrors.displayOrder)}
-                        onChange={event => {
-                          setAssignDisplayOrder(event.target.value);
-                          setAssignErrors(current => ({ ...current, displayOrder: undefined }));
-                        }}
-                      />
-                      {assignErrors.displayOrder && (
-                        <span className="field-error" role="alert">{assignErrors.displayOrder}</span>
-                      )}
-                    </div>
+                  <div className="form-field">
+                    <label htmlFor="mapping-module-select">Learning module</label>
+                    <select
+                      id="mapping-module-select"
+                      value={activeAssignModuleId}
+                      aria-invalid={Boolean(assignErrors.moduleId)}
+                      onChange={event => {
+                        setAssignModuleId(event.target.value);
+                        setAssignErrors(current => ({ ...current, moduleId: undefined }));
+                      }}
+                    >
+                      {unassignedModules.map(mod => (
+                        <option key={mod.id} value={mod.id}>
+                          {mod.title}
+                        </option>
+                      ))}
+                    </select>
+                    {assignErrors.moduleId && (
+                      <span className="field-error" role="alert">{assignErrors.moduleId}</span>
+                    )}
                   </div>
                   <div className="admin-form-actions">
                     <button type="submit" className="primary-button" disabled={savingMapping}>
@@ -460,7 +509,7 @@ export default function CompetencyMappingsTab({ modules, onFeedback }) {
         open={Boolean(pendingDelete)}
         title={pendingDelete?.title}
         description={pendingDelete?.description}
-        confirmLabel="Remove mapping"
+        confirmLabel={pendingDelete?.kind === "competency" ? "Delete competency" : "Remove mapping"}
         busy={deleting}
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}

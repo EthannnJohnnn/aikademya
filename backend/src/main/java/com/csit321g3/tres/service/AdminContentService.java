@@ -123,6 +123,35 @@ public class AdminContentService {
         lessonService.delete(lessonId);
     }
 
+    @Transactional
+    public List<AdminLessonResponse> reorderLessons(Long moduleId, List<Long> lessonIds, Authentication authentication) {
+        requireAdministrator(authentication);
+        moduleService.getById(moduleId);
+        List<Lesson> current = lessonRepository.findOrderedByModuleId(moduleId);
+        if (lessonIds == null || lessonIds.size() != current.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide all lesson IDs for this module");
+        }
+        Set<Long> unique = new HashSet<>(lessonIds);
+        if (unique.size() != current.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate lesson IDs are not allowed");
+        }
+        Map<Long, Lesson> byId = new HashMap<>();
+        for (Lesson lesson : current) {
+            byId.put(lesson.getId(), lesson);
+        }
+        for (int i = 0; i < lessonIds.size(); i++) {
+            Lesson lesson = byId.get(lessonIds.get(i));
+            if (lesson == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lesson ID does not belong to this module");
+            }
+            lesson.setLessonOrder(i + 1);
+        }
+        lessonRepository.saveAll(current);
+        return lessonRepository.findOrderedByModuleId(moduleId).stream()
+                .map(this::toLessonResponse)
+                .toList();
+    }
+
     // --- Scenarios ---
 
     @Transactional(readOnly = true)
@@ -183,7 +212,36 @@ public class AdminContentService {
     @Transactional
     public Competency createCompetency(CompetencyRequest request, Authentication authentication) {
         requireAdministrator(authentication);
+        String trimmed = request.name().trim();
+        boolean duplicate = competencyService.findAll().stream()
+                .anyMatch(item -> item.getName() != null && item.getName().trim().equalsIgnoreCase(trimmed));
+        if (duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Competency name already exists");
+        }
         return competencyService.create(request);
+    }
+
+    @Transactional
+    public Competency updateCompetency(Integer competencyId, CompetencyRequest request, Authentication authentication) {
+        requireAdministrator(authentication);
+        competencyService.findById(competencyId);
+        String trimmed = request.name().trim();
+        boolean duplicate = competencyService.findAll().stream()
+                .anyMatch(item -> !Objects.equals(item.getCompetencyId(), competencyId)
+                        && item.getName() != null
+                        && item.getName().trim().equalsIgnoreCase(trimmed));
+        if (duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Competency name already exists");
+        }
+        return competencyService.update(competencyId, request);
+    }
+
+    @Transactional
+    public void deleteCompetency(Integer competencyId, Authentication authentication) {
+        requireAdministrator(authentication);
+        competencyService.findById(competencyId);
+        competencyModuleRepository.deleteByCompetencyCompetencyId(competencyId);
+        competencyService.delete(competencyId);
     }
 
     private AdminModuleResponse toModuleResponse(LearningModule module) {

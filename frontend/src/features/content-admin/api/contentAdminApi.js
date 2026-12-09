@@ -52,6 +52,25 @@ export function deleteAdminLesson(lessonId) {
   return adminWrite(`/api/admin/content/lessons/${encodeURIComponent(lessonId)}`, "DELETE");
 }
 
+export async function reorderAdminLessons(moduleId, ids) {
+  return assertArray(
+    await adminWrite(`/api/admin/content/modules/${encodeURIComponent(moduleId)}/lessons/reorder`, "PUT", { ids }),
+    "lesson",
+  );
+}
+
+// --- Uploaded Images ---
+
+export async function uploadAdminImage(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const uploaded = await adminWrite("/api/admin/content/images", "POST", formData);
+  if (!uploaded || typeof uploaded.url !== "string" || !uploaded.url) {
+    throw new ApiError("The backend did not return an uploaded image URL.", { code: "INVALID_RESPONSE" });
+  }
+  return uploaded;
+}
+
 // --- Scenarios ---
 
 export async function listAdminScenarios(lessonId, signal) {
@@ -83,6 +102,14 @@ export function createAdminCompetency(payload) {
   return adminWrite("/api/admin/content/competencies", "POST", payload);
 }
 
+export function updateAdminCompetency(competencyId, payload) {
+  return adminWrite(`/api/admin/content/competencies/${encodeURIComponent(competencyId)}`, "PUT", payload);
+}
+
+export function deleteAdminCompetency(competencyId) {
+  return adminWrite(`/api/admin/content/competencies/${encodeURIComponent(competencyId)}`, "DELETE");
+}
+
 export async function listCompetencyModules(competencyId, signal) {
   return assertArray(
     await apiClient.get(`/api/admin/content/competencies/${encodeURIComponent(competencyId)}/modules`, { signal }),
@@ -98,6 +125,17 @@ export function upsertCompetencyModule(competencyId, moduleId, displayOrder) {
   );
 }
 
+export async function reorderCompetencyModules(competencyId, ids) {
+  return assertArray(
+    await adminWrite(
+      `/api/admin/content/competencies/${encodeURIComponent(competencyId)}/modules/reorder`,
+      "PUT",
+      { ids },
+    ),
+    "competency module",
+  );
+}
+
 export function deleteCompetencyModule(competencyId, moduleId) {
   return adminWrite(
     `/api/admin/content/competencies/${encodeURIComponent(competencyId)}/modules/${encodeURIComponent(moduleId)}`,
@@ -110,6 +148,9 @@ export function contentAdminError(error, action = "load") {
     return error.message;
   }
   if (error?.status === 400) {
+    if (action === "upload-image") {
+      return "Please upload a PNG, JPEG, WebP, or GIF image up to 2 MB.";
+    }
     return "Please check the required fields and valid values, then try again.";
   }
   if (error?.status === 401) {
@@ -128,15 +169,21 @@ export function contentAdminError(error, action = "load") {
     if (action === "delete-lesson") {
       return "This lesson cannot be deleted while it still has interactive scenarios. Delete its scenarios first.";
     }
-    if (action === "create-competency") {
+    if (action === "delete-competency") {
+      return "This competency cannot be deleted while diagnostic questions or scores reference it.";
+    }
+    if (action === "create-competency" || action === "update-competency") {
       return "A competency with that name already exists.";
     }
     return "This change conflicts with existing learning records.";
   }
+  if (action === "upload-image") {
+    return "Couldn’t upload the image. Please try again.";
+  }
   if (action.startsWith("delete")) {
     return "Couldn’t delete this item. Please try again.";
   }
-  if (action.startsWith("save") || action.startsWith("create") || action.startsWith("update")) {
+  if (action.startsWith("save") || action.startsWith("create") || action.startsWith("update") || action.startsWith("reorder")) {
     return "Couldn’t save your changes. Please try again.";
   }
   return "Couldn’t load learning content. Please try again.";

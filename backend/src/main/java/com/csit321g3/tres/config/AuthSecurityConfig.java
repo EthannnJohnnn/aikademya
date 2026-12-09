@@ -46,6 +46,7 @@ public class AuthSecurityConfig {
         source.registerCorsConfiguration("/api/diagnostic-results/**", cors);
         source.registerCorsConfiguration("/api/my-learning-pathways/**", cors);
         source.registerCorsConfiguration("/api/competencies/*/modules", cors);
+        source.registerCorsConfiguration("/api/images/**", cors);
         CorsConfiguration progressCors = new CorsConfiguration(cors);
         progressCors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         source.registerCorsConfiguration("/api/module-progress/**", progressCors);
@@ -63,7 +64,7 @@ public class AuthSecurityConfig {
                 "/api/certificates/**", "/api/my-certificates/**",
                 "/api/assessment-attempts/*/diagnostic-result", "/api/diagnostic-results/**",
                 "/api/my-learning-pathways/**",
-                "/api/competencies/*/modules", "/api/admin/content/**")
+                "/api/competencies/*/modules", "/api/admin/content/**", "/api/images/**")
             .cors(config -> config.configurationSource(source))
             .csrf(config -> config.csrfTokenRepository(csrfTokens))
             .securityContext(config -> config.securityContextRepository(contexts))

@@ -136,7 +136,9 @@ export function ScenarioList({
   const summaryText = summary.total === 0
     ? null
     : summary.recommended === summary.total
-      ? `All ${summary.total} recommended ${summary.total === 1 ? "practice" : "practices"} found`
+      ? (summary.total === 1
+        ? "Recommended practice found"
+        : `All ${summary.total} recommended practices found`)
       : `${summary.attempted} of ${summary.total} practiced`;
 
   return (
@@ -172,7 +174,7 @@ export function ScenarioList({
   );
 }
 
-export default function LessonScenarios({ moduleId, lessonId }) {
+export default function LessonScenarios({ moduleId, lessonId, onSummaryChange }) {
   const [result, setResult] = useState({});
   const [attempt, setAttempt] = useState(0);
   const [selections, setSelections] = useState({});
@@ -182,12 +184,15 @@ export default function LessonScenarios({ moduleId, lessonId }) {
   useEffect(() => {
     const controller = new AbortController();
     getLessonScenarios(moduleId, lessonId, controller.signal).then(scenarios => {
-      if (!controller.signal.aborted) setResult({ scenarios });
+      if (!controller.signal.aborted) {
+        setResult({ scenarios });
+        onSummaryChange?.(summarizeScenarios(scenarios));
+      }
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ error: scenarioError(error) });
     });
     return () => controller.abort();
-  }, [moduleId, lessonId, attempt]);
+  }, [moduleId, lessonId, attempt, onSummaryChange]);
 
   function handleSelect(scenarioId, optionId) {
     setSelections(current => ({ ...current, [scenarioId]: optionId }));
@@ -199,10 +204,12 @@ export default function LessonScenarios({ moduleId, lessonId }) {
     setErrorsById(current => ({ ...current, [scenarioId]: "" }));
     try {
       const savedAttempt = await submitScenarioResponse(moduleId, lessonId, scenarioId, optionId);
-      setResult(current => ({
-        scenarios: current.scenarios.map(item =>
-          item?.id === scenarioId ? { ...item, attempt: savedAttempt } : item),
-      }));
+      setResult(current => {
+        const nextScenarios = current.scenarios.map(item =>
+          item?.id === scenarioId ? { ...item, attempt: savedAttempt } : item);
+        onSummaryChange?.(summarizeScenarios(nextScenarios));
+        return { scenarios: nextScenarios };
+      });
       setSelections(current => ({ ...current, [scenarioId]: savedAttempt.selectedOptionId }));
     } catch (error) {
       setErrorsById(current => ({ ...current, [scenarioId]: scenarioError(error, true) }));

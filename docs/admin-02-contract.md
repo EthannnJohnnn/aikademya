@@ -93,6 +93,14 @@ ID types: `id` is Java `Long` (`LearningModule.id`), matching `/modules/{id}` li
 | `POST` | `/api/admin/content/lessons` | `LessonRequest` | `201` `AdminLessonResponse` |
 | `PUT` | `/api/admin/content/lessons/{lessonId}` | `LessonRequest` | `200` `AdminLessonResponse` |
 | `DELETE` | `/api/admin/content/lessons/{lessonId}` | — | `204 No Content` |
+| `PUT` | `/api/admin/content/modules/{moduleId}/lessons/reorder` | `{ ids: [Long...] }` | `200` `AdminLessonResponse[]` (atomic sequential renumbering `1..N`) |
+
+### Lesson Image Uploads
+
+- Additive table `uploaded_images` (`id`, `filename`, `content_type`, `size_bytes`, `data` BLOB, `created_at`).
+- `POST /api/admin/content/images` (`Administrator` + CSRF, `multipart/form-data` `file` field): validates real image magic bytes (`PNG`, `JPEG`, `WebP`, `GIF`) up to `2 MB` and returns `201` `{ id, url: "/api/images/{id}", filename, contentType, sizeBytes }`.
+- `GET /api/images/{imageId}` (`Teacher` or `Administrator`): serves the validated image bytes with `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=3600`.
+- `LessonRequest.imageUrl` accepts either an absolute `https://` URL without credentials or an uploaded `/api/images/{id}` path.
 
 - Validation (`LessonRequest`): `moduleId` `@NotNull @Positive`, `title` `@NotBlank @Size(max = 255)`,
   `contentText` `@Size(max = 16000)`, `imageUrl` optional absolute HTTPS URL without
@@ -120,8 +128,11 @@ ID types: `id` is Java `Long` (`LearningModule.id`), matching `/modules/{id}` li
 | --- | --- | --- | --- |
 | `GET` | `/api/admin/content/competencies` | — | `200` `Competency[]` (`competencyId`, `name`) |
 | `POST` | `/api/admin/content/competencies` | `{ name }` | `201` `Competency` (`409` on duplicate name) |
+| `PUT` | `/api/admin/content/competencies/{competencyId}` | `{ name }` | `200` `Competency` (`409` on duplicate name) |
+| `DELETE` | `/api/admin/content/competencies/{competencyId}` | — | `204 No Content` (`409` if referenced by diagnostic questions/scores) |
 | `GET` | `/api/admin/content/competencies/{competencyId}/modules` | — | `200` `CompetencyModuleResponse[]` |
 | `PUT` | `/api/admin/content/competencies/{competencyId}/modules/{moduleId}` | `{ displayOrder }` | `200` `CompetencyModuleResponse` (upserts mapping) |
+| `PUT` | `/api/admin/content/competencies/{competencyId}/modules/reorder` | `{ ids: [Long...] }` | `200` `CompetencyModuleResponse[]` (atomic sequential renumbering `1..N`) |
 | `DELETE` | `/api/admin/content/competencies/{competencyId}/modules/{moduleId}` | — | `204 No Content` (`404` if not mapped) |
 
 ## Frontend Route & Navigation

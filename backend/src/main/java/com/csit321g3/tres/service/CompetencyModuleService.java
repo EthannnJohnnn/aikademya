@@ -7,7 +7,11 @@ import com.csit321g3.tres.entity.LearningModule;
 import com.csit321g3.tres.entity.Role;
 import com.csit321g3.tres.entity.User;
 import com.csit321g3.tres.repository.CompetencyModuleRepository;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -75,6 +79,34 @@ public class CompetencyModuleService {
                 .orElseGet(() -> new CompetencyModule(competency, module, displayOrder));
         CompetencyModule saved = mappings.save(mapping);
         return new CompetencyModuleResponse(module.getId(), module.getTitle(), module.getDescription(), saved.getDisplayOrder());
+    }
+
+    @Transactional
+    public List<CompetencyModuleResponse> reorder(Integer competencyId, List<Long> moduleIds,
+                                                  Authentication authentication) {
+        requireAdministrator(authentication);
+        competencies.findById(competencyId);
+        List<CompetencyModule> current = mappings.findByCompetencyCompetencyIdOrderByDisplayOrderAscModuleIdAsc(competencyId);
+        if (moduleIds == null || moduleIds.size() != current.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide all mapped module IDs in the new order");
+        }
+        Set<Long> uniqueIds = new HashSet<>(moduleIds);
+        if (uniqueIds.size() != current.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate module IDs are not allowed");
+        }
+        Map<Long, CompetencyModule> byModuleId = new HashMap<>();
+        for (CompetencyModule item : current) {
+            byModuleId.put(item.getModule().getId(), item);
+        }
+        for (int i = 0; i < moduleIds.size(); i++) {
+            CompetencyModule mapping = byModuleId.get(moduleIds.get(i));
+            if (mapping == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Module ID does not belong to this competency");
+            }
+            mapping.setDisplayOrder(i + 1);
+        }
+        mappings.saveAll(current);
+        return mappings.findMappedModules(competencyId);
     }
 
     @Transactional

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Link, useInRouterContext } from "react-router";
 import { completeLesson, getLessons, lessonError } from "../api/lessonApi";
 import {
   estimateReadMinutes,
@@ -6,7 +7,16 @@ import {
   isValidLesson,
   safeImage,
 } from "../lib/lessonViewer";
+import LessonContent from "./LessonContent";
 import LessonScenarios from "./LessonScenarios";
+
+function SafeLink({ to, className, children }) {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return <Link to={to} className={className}>{children}</Link>;
+  }
+  return <a href={to} className={className}>{children}</a>;
+}
 
 function readRequestedLessonId() {
   if (typeof window === "undefined") return null;
@@ -23,7 +33,18 @@ function syncLessonQuery(lesson) {
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete, saving, saveError, readerRef }) {
+export function LessonReader({
+  lessons,
+  index,
+  moduleId,
+  onNavigate,
+  onComplete,
+  saving,
+  saveError,
+  readerRef,
+  scenarioSummary = null,
+  onScenarioSummaryChange,
+}) {
   const progressLabelId = useId();
   if (!lessons.length) {
     return (
@@ -50,6 +71,11 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
   const nextLesson = safeIndex < lessons.length - 1 ? lessons[safeIndex + 1] : null;
   const prevTitle = isValidLesson(prevLesson) ? prevLesson.title : null;
   const nextTitle = isValidLesson(nextLesson) ? nextLesson.title : null;
+  const hasUnattemptedScenarios = valid
+    && !lesson.completed
+    && scenarioSummary
+    && scenarioSummary.total > 0
+    && scenarioSummary.attempted < scenarioSummary.total;
 
   return (
     <div className="lesson-reader-shell">
@@ -83,9 +109,20 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
           Any answer counts; use the feedback to learn.
         </p>
         {allCompleted && (
-          <p className="message message-success lesson-all-complete" role="status">
-            All lessons in this module are marked complete.
-          </p>
+          <div className="message message-success lesson-all-complete" role="status">
+            <p>All lessons in this module are marked complete.</p>
+            <div className="lesson-next-steps">
+              <SafeLink to="/certificates" className="primary-button lesson-next-step-cta">
+                View certificates
+              </SafeLink>
+              <SafeLink to="/dashboard" className="secondary-button lesson-next-step-link">
+                Teacher dashboard
+              </SafeLink>
+              <SafeLink to="/modules" className="secondary-button lesson-next-step-link">
+                Browse more modules
+              </SafeLink>
+            </div>
+          </div>
         )}
       </div>
 
@@ -140,11 +177,7 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
           {valid ? (
             <article className="lesson-article">
               <h3>{lesson.title}</h3>
-              {text && (
-                <div className="lesson-body">
-                  <p>{lesson.contentText}</p>
-                </div>
-              )}
+              {text && <LessonContent text={lesson.contentText} />}
               {image && (
                 <figure className="lesson-figure">
                   <LessonImage
@@ -170,6 +203,7 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
               key={`${moduleId}/${lesson.id}`}
               moduleId={moduleId}
               lessonId={lesson.id}
+              onSummaryChange={onScenarioSummaryChange}
             />
           )}
 
@@ -185,6 +219,11 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
                 {lesson.completed && (
                   <span className="lesson-completion-note">Saved to your lesson progress.</span>
                 )}
+                {hasUnattemptedScenarios && (
+                  <span className="lesson-practice-nudge">
+                    Tip: Try the practice {scenarioSummary.total === 1 ? "scenario" : "scenarios"} above before moving on.
+                  </span>
+                )}
               </div>
             )}
 
@@ -195,6 +234,13 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
                 disabled={saving || safeIndex <= 0}
                 onClick={() => onNavigate?.(safeIndex - 1)}
               >Previous lesson{prevTitle && <><span className="sr-only">: </span><span className="lesson-nav-title">{prevTitle}</span></>}</button>
+
+              {safeIndex >= lessons.length - 1 && (
+                <SafeLink to="/modules" className="secondary-button lesson-nav-catalog">
+                  Back to module catalog
+                </SafeLink>
+              )}
+
               <button
                 className="secondary-button lesson-nav-button lesson-nav-next"
                 type="button"
@@ -231,6 +277,7 @@ export default function LessonViewer({ moduleId }) {
   const [index, setIndex] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [scenarioSummary, setScenarioSummary] = useState(null);
   const readerRef = useRef(null);
 
   useEffect(() => {
@@ -247,6 +294,7 @@ export default function LessonViewer({ moduleId }) {
 
   function navigateTo(nextIndex) {
     setSaveError("");
+    setScenarioSummary(null);
     setIndex(nextIndex);
     if (Array.isArray(result.lessons) && result.lessons[nextIndex]) {
       syncLessonQuery(result.lessons[nextIndex]);
@@ -298,6 +346,8 @@ export default function LessonViewer({ moduleId }) {
           onComplete={markComplete}
           onNavigate={navigateTo}
           readerRef={readerRef}
+          scenarioSummary={scenarioSummary}
+          onScenarioSummaryChange={setScenarioSummary}
         />
       ) : (
         <p className="muted lesson-loading-state" role="status">Loading lessons…</p>
