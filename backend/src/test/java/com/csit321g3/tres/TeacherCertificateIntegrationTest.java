@@ -35,6 +35,14 @@ class TeacherCertificateIntegrationTest {
     @Autowired UserRoleRepository assignments;
     @Autowired RoleRepository roles;
     @Autowired LearningModuleRepository modules;
+    @Autowired LessonRepository lessons;
+    @Autowired LessonCompletionRepository lessonCompletions;
+    @Autowired ScenarioRepository scenarios;
+    @Autowired ScenarioOptionRepository scenarioOptions;
+    @Autowired ScenarioResponseRepository scenarioResponses;
+    @Autowired AssessmentRepository assessments;
+    @Autowired AssessmentAttemptRepository attempts;
+    @Autowired DiagnosticResultRepository diagnosticResults;
     @Autowired ModuleProgressRepository progress;
     @Autowired TeacherCertificateService service;
     MockMvc mvc;
@@ -43,7 +51,20 @@ class TeacherCertificateIntegrationTest {
 
     @BeforeEach void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        certificates.deleteAll(); progress.deleteAll(); assignments.deleteAll(); users.deleteAll(); roles.deleteAll(); modules.deleteAll();
+        certificates.deleteAll();
+        diagnosticResults.deleteAll();
+        attempts.deleteAll();
+        assessments.deleteAll();
+        scenarioResponses.deleteAll();
+        scenarioOptions.deleteAll();
+        scenarios.deleteAll();
+        lessonCompletions.deleteAll();
+        lessons.deleteAll();
+        progress.deleteAll();
+        assignments.deleteAll();
+        users.deleteAll();
+        roles.deleteAll();
+        modules.deleteAll();
         teacher = user("one@example.com", "Teacher"); other = user("two@example.com", "Teacher");
         admin = user("admin@example.com", "Administrator");
         module = new LearningModule(); module.setTitle("Inclusive teaching: practical foundations"); modules.save(module);
@@ -59,6 +80,26 @@ class TeacherCertificateIntegrationTest {
     ModuleProgress record(ProgressStatus status) {
         ModuleProgress p = new ModuleProgress(); p.setUser(teacher); p.setModule(module); p.setStatus(status); return progress.save(p);
     }
+    void recordDiagnostic(User u) {
+        Assessment a = new Assessment(); a.setTitle("Fixture Diagnostic"); assessments.save(a);
+        AssessmentAttempt attempt = new AssessmentAttempt(); attempt.setUser(u); attempt.setAssessment(a); attempts.save(attempt);
+        DiagnosticResult result = new DiagnosticResult(); result.setAttempt(attempt); result.setEvaluationStatus(EvaluationStatus.COMPLETE);
+        diagnosticResults.save(result);
+    }
+    Lesson addLesson(String content) {
+        Lesson l = new Lesson(); l.setModule(module); l.setTitle("Lesson 1"); l.setContentText(content); return lessons.save(l);
+    }
+    void completeModuleRequirements() {
+        recordDiagnostic(teacher);
+        Lesson l = addLesson("Core classroom AI literacy lesson.");
+        lessonCompletions.save(new LessonCompletion(teacher, l));
+        Scenario s = new Scenario(); s.setLesson(l); s.setSituation("Verify an AI draft."); scenarios.save(s);
+        ScenarioOption wrong = scenarioOptions.save(new ScenarioOption(s, "Skip review", "Always review first.", false, 1));
+        ScenarioOption right = scenarioOptions.save(new ScenarioOption(s, "Verify sources", "Great practice.", true, 2));
+        assertNotNull(wrong.getId());
+        scenarioResponses.save(new ScenarioResponse(teacher, s, right, java.time.Instant.now()));
+        record(ProgressStatus.COMPLETED);
+    }
     String issue(String name) throws Exception {
         return mvc.perform(post("/api/my-certificates/modules/" + module.getId()).with(authentication(auth(teacher)))
             .with(csrf().asHeader()).contentType("application/json").content("{\"recipientName\":\"" + name + "\"}"))
@@ -69,13 +110,34 @@ class TeacherCertificateIntegrationTest {
     @Test void requiresRealRecordedCompletionAndValidInput() throws Exception {
         mvc.perform(get("/api/my-certificates").with(authentication(auth(teacher))))
             .andExpect(status().isOk()).andExpect(content().json("[]"));
-        record(null);
+        // Even if module_progress says COMPLETED, missing diagnostic/lessons/scenarios keeps the certificate locked.
+        record(ProgressStatus.COMPLETED);
         mvc.perform(get("/api/my-certificates").with(authentication(auth(teacher))))
             .andExpect(jsonPath("$[0].eligible").value(false));
         mvc.perform(post("/api/my-certificates/modules/" + module.getId()).with(authentication(auth(teacher)))
             .with(csrf().asHeader()).contentType("application/json").content("{\"recipientName\":\"Sample Teacher\"}"))
             .andExpect(status().isConflict());
-        record(ProgressStatus.COMPLETED);
+
+        // Add lesson + interactive scenario, complete lesson, pick NON-recommended option -> still locked!
+        Lesson l = addLesson("Core lesson");
+        Scenario s = new Scenario(); s.setLesson(l); s.setSituation("Check claims"); scenarios.save(s);
+        ScenarioOption wrong = scenarioOptions.save(new ScenarioOption(s, "Skip", "Verify first", false, 1));
+        ScenarioOption right = scenarioOptions.save(new ScenarioOption(s, "Verify", "Recommended", true, 2));
+        lessonCompletions.save(new LessonCompletion(teacher, l));
+        ScenarioResponse resp = scenarioResponses.save(new ScenarioResponse(teacher, s, wrong, java.time.Instant.now()));
+        mvc.perform(get("/api/my-certificates").with(authentication(auth(teacher))))
+            .andExpect(jsonPath("$[0].eligible").value(false));
+
+        // Pick recommended option, still missing diagnostic -> still locked!
+        resp.setSelectedOption(right); scenarioResponses.save(resp);
+        mvc.perform(get("/api/my-certificates").with(authentication(auth(teacher))))
+            .andExpect(jsonPath("$[0].eligible").value(false));
+        mvc.perform(post("/api/my-certificates/modules/" + module.getId()).with(authentication(auth(teacher)))
+            .with(csrf().asHeader()).contentType("application/json").content("{\"recipientName\":\"Sample Teacher\"}"))
+            .andExpect(status().isConflict());
+
+        // Complete diagnostic -> now eligible!
+        recordDiagnostic(teacher);
         mvc.perform(get("/api/my-certificates").with(authentication(auth(teacher))))
             .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].eligible").value(true));
         for (String name : new String[]{"", " ", "x".repeat(121), "\\uD83D\\uDE00"}) {
@@ -90,14 +152,15 @@ class TeacherCertificateIntegrationTest {
     }
 
     @Test void savesFrozenSnapshotAndMatchingPdfDespiteLaterProgressAndCatalogChanges() throws Exception {
-        record(ProgressStatus.COMPLETED);
+        completeModuleRequirements();
         String first = issue("  María Peña  ");
         int id = JsonPath.read(first, "$.certificateId");
         assertEquals("María Peña", JsonPath.read(first, "$.recipientName"));
         progress.deleteAll(); module.setTitle("Changed title"); modules.save(module);
         String again = issue("Different Name");
         assertEquals(first, again);
-        modules.deleteAll();
+        scenarioResponses.deleteAll(); scenarioOptions.deleteAll(); scenarios.deleteAll();
+        lessonCompletions.deleteAll(); lessons.deleteAll(); modules.deleteAll();
         mvc.perform(get("/api/my-certificates").with(authentication(auth(teacher))))
             .andExpect(jsonPath("$[0].certificate.certificateId").value(id));
         byte[] bytes = mvc.perform(get("/api/my-certificates/" + id + "/pdf").with(authentication(auth(teacher))))
@@ -117,7 +180,7 @@ class TeacherCertificateIntegrationTest {
     }
 
     @Test void blocksForeignLegacyRevokedRoleAndAnonymousAccessAndRequiresCsrf() throws Exception {
-        record(ProgressStatus.COMPLETED);
+        completeModuleRequirements();
         int id = JsonPath.read(issue("Sample Teacher"), "$.certificateId");
         Certificate legacy = new Certificate(); legacy.setUser(teacher); legacy.setVerificationCode("legacy-code"); certificates.save(legacy);
         for (String suffix : new String[]{"", "/pdf"}) {
@@ -137,7 +200,7 @@ class TeacherCertificateIntegrationTest {
     }
 
     @Test void concurrentFirstRequestsReturnOneAward() throws Exception {
-        record(ProgressStatus.COMPLETED);
+        completeModuleRequirements();
         CountDownLatch start = new CountDownLatch(1);
         try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
             Callable<Integer> call = () -> { start.await(); return service.issue(auth(teacher), module.getId(),
@@ -158,7 +221,7 @@ class TeacherCertificateIntegrationTest {
 
     @Test void longAccentedNamesAndTitlesProduceReadableSinglePage() throws Exception {
         module.setTitle("Practical learning and inclusive classroom approaches ".repeat(4)); modules.save(module);
-        record(ProgressStatus.COMPLETED);
+        completeModuleRequirements();
         String name = "María Peña del Rosario ".repeat(5).strip();
         int id = JsonPath.read(issue(name), "$.certificateId");
         byte[] bytes = mvc.perform(get("/api/my-certificates/" + id + "/pdf").with(authentication(auth(teacher))))

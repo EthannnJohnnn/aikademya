@@ -4,9 +4,9 @@ import useAuth from "../../auth/hooks/useAuth";
 import { certificateError, getCertificates, getCertificatePdf, issueCertificate } from "../api/certificateApi";
 import "./certificate-page.css";
 
-export function CertificateCard({ item }) {
+export function CertificateCard({ item, defaultRecipientName = "" }) {
   const [certificate, setCertificate] = useState(item.certificate);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultRecipientName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function issue(event) {
@@ -31,9 +31,11 @@ export function CertificateCard({ item }) {
     } catch (failure) { setError(certificateError(failure)); }
     finally { setBusy(false); }
   }
+  const needsDiagnostic = typeof item.reason === "string" && /diagnostic/i.test(item.reason);
+  const stateClass = certificate ? "is-issued" : item.eligible ? "is-eligible" : "is-locked";
   return (
-    <article className="settings-card certificate-award" aria-busy={busy}>
-      <span className="eyebrow">{certificate ? "ISSUED CERTIFICATE" : item.eligible ? "READY TO REQUEST" : "NOT ELIGIBLE YET"}</span>
+    <article className={`settings-card certificate-award ${stateClass}`} aria-busy={busy}>
+      <span className="eyebrow">{certificate ? "ISSUED CERTIFICATE" : item.eligible ? "READY TO REQUEST" : "LOCKED · NOT ELIGIBLE YET"}</span>
       <h2>{certificate?.trainingTitle || item.moduleTitle}</h2>
       {certificate ? <>
         <dl className="certificate-details">
@@ -52,23 +54,39 @@ export function CertificateCard({ item }) {
         </label>
         <p className="muted" id={`name-note-${item.moduleId}`}>Check your spelling. Your name and the module title will be saved permanently when you request this certificate.</p>
         <button className="primary-button" disabled={busy}>{busy ? "Issuing certificate…" : "Issue certificate"}</button>
-      </form> : <p>{item.reason}</p>}
+      </form> : (
+        <div className="certificate-locked-box">
+          <p className="certificate-locked-reason">{item.reason}</p>
+          <div className="certificate-locked-actions">
+            {item.moduleId != null ? (
+              <Link className="secondary-button" to={`/modules/${encodeURIComponent(item.moduleId)}`}>
+                Continue module
+              </Link>
+            ) : null}
+            {needsDiagnostic ? (
+              <Link className="primary-button" to="/diagnostic">
+                Take diagnostic
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      )}
       {error && <p className="message message-error" role="alert">{error}</p>}
     </article>
   );
 }
 
-export function CertificateResults({ state, retry }) {
+export function CertificateResults({ state, retry, defaultRecipientName = "" }) {
   if (state.loading) return <p role="status">Checking your certificates and recorded progress…</p>;
   if (state.error) return <div className="settings-card"><p role="alert" className="message message-error">{state.error}</p>
     <button className="primary-button" onClick={retry}>Try again</button></div>;
   if (!state.items.length) return <section className="settings-card"><h2>No tracked modules yet</h2>
     <p>Complete a module and record its progress to become eligible for a module certificate.</p>
     <Link to="/modules">Browse learning modules</Link></section>;
-  return <div className="certificate-list">{state.items.map(item => <CertificateCard key={item.moduleId} item={item} />)}</div>;
+  return <div className="certificate-list">{state.items.map(item => <CertificateCard key={item.moduleId} item={item} defaultRecipientName={defaultRecipientName} />)}</div>;
 }
 
-function CertificateLoader({ retry }) {
+function CertificateLoader({ retry, defaultRecipientName }) {
   const [state, setState] = useState({ loading: true, items: [], error: "" });
   useEffect(() => {
     const controller = new AbortController();
@@ -82,7 +100,7 @@ function CertificateLoader({ retry }) {
     });
     return () => controller.abort();
   }, []);
-  return <CertificateResults state={state} retry={retry} />;
+  return <CertificateResults state={state} retry={retry} defaultRecipientName={defaultRecipientName} />;
 }
 
 export default function CertificatePage() {
@@ -96,7 +114,7 @@ export default function CertificatePage() {
         <p className="muted">One certificate for each module recorded as Completed. Certificates use self-reported progress; they do not verify assessment scores or independently assessed proficiency.</p>
         <button className="secondary-button" onClick={refresh}>Refresh certificates</button>
       </header>
-      <CertificateLoader key={`${user.userId}-${revision}`} retry={refresh} />
+      <CertificateLoader key={`${user.userId}-${revision}`} retry={refresh} defaultRecipientName={user?.fullName || ""} />
       <nav className="certificate-actions" aria-label="Continue learning">
         <Link to="/dashboard">Back to teacher dashboard</Link><Link to="/modules">Browse learning modules</Link>
       </nav>

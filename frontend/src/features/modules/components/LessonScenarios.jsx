@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { getLessonScenarios, scenarioError, submitScenarioResponse } from "../api/scenarioApi";
 import { isValidOption, isValidScenario, summarizeScenarios } from "../lib/scenarioActivity";
 
+function optionLetter(idx) {
+  return String.fromCharCode(65 + (idx % 26));
+}
+
 function ScenarioCard({
   scenario,
   position,
@@ -43,7 +47,7 @@ function ScenarioCard({
       <div className="scenario-card-header">
         <div>
           <span className="eyebrow">
-            {total > 1 ? `CLASSROOM SCENARIO ${position} OF ${total}` : "CLASSROOM SCENARIO"}
+            {total > 1 ? `Classroom scenario ${position} of ${total}` : "Classroom scenario"}
           </span>
           {scenario.title?.trim() && <h5 className="scenario-card-title">{scenario.title.trim()}</h5>}
         </div>
@@ -62,7 +66,7 @@ function ScenarioCard({
           <fieldset className="scenario-options-fieldset">
             <legend>{scenario.prompt?.trim() || "How would you handle this classroom situation?"}</legend>
             <div className="scenario-options-list">
-              {validOptions.map(option => {
+              {validOptions.map((option, idx) => {
                 const isSelected = activeSelection === option.id;
                 const isLastSubmitted = attempt?.selectedOptionId === option.id;
                 return (
@@ -78,6 +82,7 @@ function ScenarioCard({
                       disabled={saving}
                       onChange={() => onSelect?.(scenario.id, option.id)}
                     />
+                    <span className="scenario-option-key" aria-hidden="true">{optionLetter(idx)}</span>
                     <span className="scenario-option-label">{option.label}</span>
                   </label>
                 );
@@ -86,6 +91,13 @@ function ScenarioCard({
           </fieldset>
 
           <div className="scenario-submit-row">
+            <span className="scenario-submit-hint">
+              {!activeSelection
+                ? "Pick one option to view immediate guidance"
+                : alreadyCheckedSelection
+                  ? "Your latest response is recorded"
+                  : "Ready to review guidance for your choice"}
+            </span>
             <button
               type="button"
               className="primary-button scenario-submit-button"

@@ -42,6 +42,38 @@
   box-shadow: inset 0 3px 0 var(--amber), var(--shadow-xs);
 }
 
+.certificate-award.is-locked {
+  border-color: var(--border);
+  box-shadow: inset 0 3px 0 var(--border-strong), var(--shadow-xs);
+}
+
+.certificate-award.is-eligible {
+  border-color: var(--brand-border);
+  box-shadow: inset 0 3px 0 var(--brand), var(--shadow-xs);
+}
+
+.certificate-locked-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+}
+
+.certificate-locked-reason {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.certificate-locked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .certificate-award h2 {
   margin: 4px 0 0;
   font-size: 18px;

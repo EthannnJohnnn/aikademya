@@ -47,8 +47,11 @@ function results(state) {
 test("empty, failure, eligible, ineligible and issued views keep truthful actions", () => {
   assert.match(results({ items: [] }), /No tracked modules yet/);
   assert.match(results({ error: "Connection unavailable" }), /Connection unavailable.*Try again/);
-  const pending = results({ items: [{ moduleId: 1, moduleTitle: "Module", eligible: false, reason: "Not completed" }] });
-  assert.match(pending, /Not completed/); assert.doesNotMatch(pending, /Issue certificate|Download PDF/);
+  const pending = results({ items: [{ moduleId: 1, moduleTitle: "Module", eligible: false, reason: "Complete the AI Literacy Diagnostic and finish 1 remaining lesson to unlock this certificate." }] });
+  assert.match(pending, /Complete the AI Literacy Diagnostic/);
+  assert.match(pending, /href="\/modules\/1"[^>]*>Continue module/);
+  assert.match(pending, /href="\/diagnostic"[^>]*>Take diagnostic/);
+  assert.doesNotMatch(pending, /Issue certificate|Download PDF/);
   const eligible = results({ items: [{ moduleId: 1, moduleTitle: "Module", eligible: true, reason: "Completed" }] });
   assert.match(eligible, /required="" maxLength="120"/); assert.match(eligible, /saved permanently/);
   const awarded = results({ items: [{ moduleId: 1, certificate: {
