@@ -136,9 +136,16 @@ test("the public register route renders the teacher form and login link", async 
   const { default: App } = await server.ssrLoadModule("/src/app/App.jsx");
   const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ["/register"] },
     React.createElement(App)));
-  for (const value of ['name="email"', 'name="password"', 'name="confirmation"', 'href="/login"', "Create account"]) {
+  for (const value of [
+    'name="email"', 'name="password"', 'name="confirmation"', 'href="/login"',
+    'aria-label="Show password"', 'aria-label="Show confirm password"', "Create account",
+  ]) {
     assert.ok(html.includes(value), `Missing ${value}`);
   }
+  const forgotHtml = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ["/forgot-password"] },
+    React.createElement(App)));
+  assert.match(forgotHtml, /This feature is under development/);
+  assert.match(forgotHtml, /href="\/login"[^>]*>Back to sign in/);
 });
 
 test("protected routes render no private content while checking or without a session", async () => {
