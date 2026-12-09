@@ -78,6 +78,20 @@ test("module and lesson validation enforce required fields, positive orders, and
     imageAlt: "Prompt diagram",
     lessonOrder: 2,
   });
+
+  const uploadedLesson = validation.validateLessonForm({
+    moduleId: 5,
+    title: "Uploaded Diagram Lesson",
+    imageUrl: "/api/images/12",
+  });
+  assert.equal(uploadedLesson.valid, true);
+  assert.equal(uploadedLesson.payload.imageUrl, "/api/images/12");
+
+  assert.equal(validation.validateImageUploadFile({ type: "image/png", size: 1024 }), "");
+  assert.match(validation.validateImageUploadFile({ type: "image/svg+xml", size: 100 }), /PNG, JPEG, WebP, and GIF/);
+  assert.match(validation.validateImageUploadFile({ type: "image/png", size: 3 * 1024 * 1024 }), /2 MB/);
+  assert.deepEqual(validation.moveItemInList(["a", "b", "c"], 1, -1), ["b", "a", "c"]);
+  assert.equal(validation.moveItemInList(["a", "b"], 0, -1), null);
 });
 
 test("scenario, competency, and mapping validators enforce interactive option and ordering rules", () => {
@@ -179,6 +193,16 @@ test("contentAdminApi sends credentialed reads and fresh X-CSRF-TOKEN headers on
     assert.ok(deleteCall);
     assert.equal(deleteCall.init.headers["X-CSRF-TOKEN"], "csrf-3");
     assert.equal(deleteCall.init.body, undefined);
+
+    await api.updateAdminCompetency(3, { name: "Updated Competency" });
+    const renameCall = calls.find(c => c.method === "PUT" && c.url.endsWith("/api/admin/content/competencies/3"));
+    assert.ok(renameCall);
+    assert.equal(renameCall.init.headers["X-CSRF-TOKEN"], "csrf-4");
+
+    await api.deleteAdminCompetency(3);
+    const delCompCall = calls.find(c => c.method === "DELETE" && c.url.endsWith("/api/admin/content/competencies/3"));
+    assert.ok(delCompCall);
+    assert.equal(delCompCall.init.headers["X-CSRF-TOKEN"], "csrf-5");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -213,6 +237,7 @@ test("ContentManagementPage, tabs, and native ConfirmDeleteDialog render accessi
   }));
   assert.match(modulesTabHtml, /Prompt Engineering/);
   assert.match(modulesTabHtml, /3 lessons/);
+  assert.match(modulesTabHtml, /Search modules/);
   assert.match(modulesTabHtml, /Create learning module/);
   assert.match(modulesTabHtml, /<dialog/);
 

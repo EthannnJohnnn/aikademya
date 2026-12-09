@@ -13,6 +13,8 @@ const TABS = [
 
 export default function ContentManagementPage() {
   const [activeTab, setActiveTab] = useState("modules");
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
+  const [selectedLessonId, setSelectedLessonId] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [modulesState, setModulesState] = useState({
     status: "loading",
@@ -43,6 +45,11 @@ export default function ContentManagementPage() {
     };
   }, [attempt]);
 
+  function handleTabChange(nextTab) {
+    setActiveTab(nextTab);
+    setFeedback(null);
+  }
+
   function handleRetry() {
     setFeedback(null);
     setModulesState({ status: "loading", items: [], error: "" });
@@ -55,6 +62,13 @@ export default function ContentManagementPage() {
 
   function handleModulesChanged(nextModules) {
     setModulesState({ status: "ready", items: nextModules, error: "" });
+  }
+
+  function handleOpenLessonScenarios(moduleId, lessonId) {
+    setSelectedModuleId(moduleId);
+    setSelectedLessonId(lessonId);
+    setFeedback(null);
+    setActiveTab("scenarios");
   }
 
   return (
@@ -107,7 +121,7 @@ export default function ContentManagementPage() {
               aria-selected={isSelected}
               aria-controls={`panel-${tab.id}`}
               className={`admin-tab-button${isSelected ? " is-active" : ""}`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
             >
               {tab.label}
             </button>
@@ -138,6 +152,12 @@ export default function ContentManagementPage() {
           {activeTab === "modules" && (
             <ModulesLessonsTab
               modules={modulesState.items}
+              selectedModuleId={selectedModuleId}
+              onSelectModule={moduleId => {
+                setSelectedModuleId(moduleId);
+                setSelectedLessonId(null);
+              }}
+              onOpenScenarios={handleOpenLessonScenarios}
               onModulesChanged={handleModulesChanged}
               onFeedback={handleFeedback}
             />
@@ -145,6 +165,13 @@ export default function ContentManagementPage() {
           {activeTab === "scenarios" && (
             <ScenariosTab
               modules={modulesState.items}
+              selectedModuleId={selectedModuleId}
+              selectedLessonId={selectedLessonId}
+              onSelectModule={moduleId => {
+                setSelectedModuleId(moduleId);
+                setSelectedLessonId(null);
+              }}
+              onSelectLesson={setSelectedLessonId}
               onFeedback={handleFeedback}
             />
           )}

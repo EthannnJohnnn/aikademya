@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   contentAdminError,
   createAdminScenario,
@@ -23,8 +23,25 @@ function makeInitialScenarioForm() {
   };
 }
 
-export default function ScenariosTab({ modules, onFeedback }) {
-  const [chosenModuleId, setChosenModuleId] = useState(null);
+function focusAndScroll(ref) {
+  if (!ref.current) return;
+  if (typeof window !== "undefined" && typeof ref.current.scrollIntoView === "function") {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    ref.current.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  }
+  ref.current.focus?.();
+}
+
+export default function ScenariosTab({
+  modules,
+  selectedModuleId: controlledModuleId = null,
+  selectedLessonId: controlledLessonId = null,
+  onSelectModule,
+  onSelectLesson,
+  onFeedback,
+}) {
+  const [localModuleId, setLocalModuleId] = useState(null);
+  const chosenModuleId = onSelectModule ? controlledModuleId : localModuleId;
   const selectedModuleId = modules.some(item => item.id === chosenModuleId)
     ? chosenModuleId
     : (modules[0]?.id ?? null);
@@ -35,7 +52,8 @@ export default function ScenariosTab({ modules, onFeedback }) {
     error: "",
   });
 
-  const [chosenLessonId, setChosenLessonId] = useState(null);
+  const [localLessonId, setLocalLessonId] = useState(null);
+  const chosenLessonId = onSelectLesson ? controlledLessonId : localLessonId;
   const lessonsLoading = selectedModuleId !== null && lessonsState.moduleId !== selectedModuleId;
   const lessons = lessonsLoading ? [] : lessonsState.items;
   const selectedLessonId = lessons.some(item => item.id === chosenLessonId)
@@ -53,6 +71,7 @@ export default function ScenariosTab({ modules, onFeedback }) {
   const [scenarioForm, setScenarioForm] = useState(makeInitialScenarioForm);
   const [scenarioErrors, setScenarioErrors] = useState({});
   const [savingScenario, setSavingScenario] = useState(false);
+  const scenarioTitleRef = useRef(null);
 
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -114,13 +133,21 @@ export default function ScenariosTab({ modules, onFeedback }) {
   }
 
   function handleModuleChange(nextModuleId) {
-    setChosenModuleId(nextModuleId);
-    setChosenLessonId(null);
+    if (onSelectModule) {
+      onSelectModule(nextModuleId);
+    } else {
+      setLocalModuleId(nextModuleId);
+      setLocalLessonId(null);
+    }
     resetScenarioForm();
   }
 
   function handleLessonChange(nextLessonId) {
-    setChosenLessonId(nextLessonId);
+    if (onSelectLesson) {
+      onSelectLesson(nextLessonId);
+    } else {
+      setLocalLessonId(nextLessonId);
+    }
     resetScenarioForm();
   }
 
@@ -140,6 +167,7 @@ export default function ScenariosTab({ modules, onFeedback }) {
       })),
     });
     setScenarioErrors({});
+    focusAndScroll(scenarioTitleRef);
   }
 
   function updateOption(index, field, value) {
@@ -159,6 +187,7 @@ export default function ScenariosTab({ modules, onFeedback }) {
   }
 
   function removeOptionRow(index) {
+    if (scenarioForm.options.length <= 2) return;
     setScenarioForm(current => ({
       ...current,
       options: current.options.filter((_, idx) => idx !== index),
@@ -315,8 +344,28 @@ export default function ScenariosTab({ modules, onFeedback }) {
                           </div>
                           <p className="admin-item-excerpt">{scenario.situation}</p>
                           <span className="admin-item-meta">
-                            {scenario.options?.length || 0} response options
+                            {scenario.options?.length === 1
+                              ? "1 response option"
+                              : `${scenario.options?.length || 0} response options`}
                           </span>
+                          {scenario.options?.length > 0 && (
+                            <details className="admin-scenario-preview">
+                              <summary>Preview options &amp; feedback</summary>
+                              <ul className="admin-scenario-preview-list">
+                                {scenario.options.map((option, optIdx) => (
+                                  <li key={option.id ?? optIdx}>
+                                    <div className="admin-scenario-preview-head">
+                                      <strong>{option.label}</strong>
+                                      {option.recommended && (
+                                        <span className="admin-recommended-pill">Recommended</span>
+                                      )}
+                                    </div>
+                                    <p className="muted">{option.feedback}</p>
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
                         </div>
                         <div className="admin-item-actions">
                           <button
@@ -363,6 +412,7 @@ export default function ScenariosTab({ modules, onFeedback }) {
                   <div className="form-field">
                     <label htmlFor="scenario-title">Scenario title (optional)</label>
                     <input
+                      ref={scenarioTitleRef}
                       id="scenario-title"
                       type="text"
                       maxLength={255}
@@ -450,6 +500,7 @@ export default function ScenariosTab({ modules, onFeedback }) {
                   <div className="admin-options-list">
                     {scenarioForm.options.map((option, index) => {
                       const rowError = scenarioErrors.optionRows?.[index] || {};
+                      const atMinOptions = scenarioForm.options.length <= 2;
                       return (
                         <div key={option.id} className="admin-option-editor">
                           <div className="admin-form-header">
@@ -457,6 +508,8 @@ export default function ScenariosTab({ modules, onFeedback }) {
                             <button
                               type="button"
                               className="danger-outline-button admin-small-button"
+                              disabled={atMinOptions}
+                              title={atMinOptions ? "Interactive scenarios require at least two options." : undefined}
                               onClick={() => removeOptionRow(index)}
                             >
                               Remove
