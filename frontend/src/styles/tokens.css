@@ -1,0 +1,94 @@
+/* Shared AIKademya design tokens — Trenning-inspired Tricolor Theme
+ * Primary:   AIKademya Cobalt / Sky Blue (#2548B5 / #B8E3FF)
+ * Secondary: Crisp Emerald Green (#12B76A / #ECFDF3)
+ * Tertiary:  Warm Golden Amber (#F59E0B / #FFE1A0)
+ */
+:root {
+  /* Typography */
+  --font-heading: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* 1. Primary — AIKademya Cobalt Blue */
+  --brand: #2548b5;
+  --brand-hover: #1d3a94;
+  --brand-soft: #eef4ff;
+  --brand-soft-hover: #e0ebff;
+  --brand-border: #c7d7fe;
+  --brand-ink: #1e3a8a;
+  --brand-shadow: none;
+
+  /* 2. Secondary — Crisp Emerald Green (progress bars, completion rings, mint banners) */
+  --emerald: #12b76a;
+  --emerald-deep: #067647;
+  --emerald-soft: #ecfdf3;
+  --emerald-border: #abefc6;
+
+  /* 3. Tertiary — Warm Golden Amber (diagnostics, scores, review callouts) */
+  --amber: #f59e0b;
+  --amber-deep: #b45309;
+  --amber-soft: #fff9eb;
+  --amber-border: #fde68a;
+
+  /* Tricolor Pastel Card Cover Surfaces */
+  --pastel-sky: #bce5ff;
+  --pastel-amber: #ffe2a4;
+  --pastel-periwinkle: #c7d7fe;
+
+  /* Crisp Bright Surfaces & Hairlines */
+  --canvas: #ffffff;
+  --sidebar-bg: #fcfcfd;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-muted: #f2f4f7;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+
+  /* Ink Roles */
+  --ink: #101828;
+  --ink-secondary: #344054;
+  --ink-muted: #667085;
+
+  /* Semantic Status Mapping */
+  --kpi-blue: var(--brand);
+  --kpi-green: var(--emerald);
+  --kpi-amber: var(--amber);
+  --kpi-coral: #d92d20;
+
+  --success-bg: var(--emerald-soft);
+  --success-border: var(--emerald-border);
+  --success-ink: var(--emerald-deep);
+
+  --warning-bg: var(--amber-soft);
+  --warning-border: var(--amber-border);
+  --warning-ink: var(--amber-deep);
+
+  --danger: #d92d20;
+  --danger-hover: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-border: #fecdca;
+  --danger-ink: #b42318;
+
+  /* Radii (4px grid) */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* Crisp subtle elevation */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-card: 0 2px 8px rgb(16 24 40 / 0.04), 0 1px 2px rgb(16 24 40 / 0.03);
+  --shadow-hover: 0 8px 24px rgb(16 24 40 / 0.07);
+  --shadow-elevated: 0 16px 40px rgb(16 24 40 / 0.12);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-med: 220ms;
+
+  /* Shell layout */
+  --sidebar-width: 244px;
+  --topbar-height: 60px;
+}

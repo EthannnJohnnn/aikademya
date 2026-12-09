@@ -7,6 +7,7 @@ import {
   isValidLesson,
   safeImage,
 } from "../lib/lessonViewer";
+import { PanelRightIcon } from "../../../components/ui/Icons";
 import LessonContent from "./LessonContent";
 import LessonScenarios from "./LessonScenarios";
 
@@ -44,6 +45,8 @@ export function LessonReader({
   readerRef,
   scenarioSummary = null,
   onScenarioSummaryChange,
+  outlineVisible = true,
+  onToggleOutline,
 }) {
   const progressLabelId = useId();
   if (!lessons.length) {
@@ -96,6 +99,17 @@ export function LessonReader({
                 Resume: {lessons[nextIncompleteIndex].title}
               </button>
             )}
+            {onToggleOutline && (
+              <button
+                type="button"
+                className="lesson-outline-toggle"
+                aria-pressed={!outlineVisible}
+                onClick={onToggleOutline}
+              >
+                <PanelRightIcon size={15} />
+                <span>{outlineVisible ? "Focus mode" : "Show outline"}</span>
+              </button>
+            )}
           </div>
         </div>
         <progress
@@ -126,39 +140,8 @@ export function LessonReader({
         )}
       </div>
 
-      <div className="lesson-workspace">
-        <nav className="lesson-outline" aria-label="Lesson outline">
-          <p className="lesson-outline-heading">Outline</p>
-          <ol className="lesson-outline-list" role="list">
-            {lessons.map((item, itemIndex) => {
-              const itemValid = isValidLesson(item);
-              const isCurrent = itemIndex === safeIndex;
-              const isDone = itemValid && item.completed;
-              return (
-                <li key={itemValid ? item.id : `invalid-${itemIndex}`}>
-                  <button
-                    type="button"
-                    className={`lesson-outline-item${isCurrent ? " is-active" : ""}${isDone ? " is-completed" : ""}`}
-                    aria-current={isCurrent ? "step" : undefined}
-                    disabled={saving}
-                    onClick={() => onNavigate?.(itemIndex)}
-                  >
-                    <span className="lesson-outline-marker" aria-hidden="true">
-                      {isDone ? "✓" : itemIndex + 1}
-                    </span>
-                    <span className="lesson-outline-title">
-                      {itemValid ? item.title : "Unavailable lesson"}
-                    </span>
-                    <span className="sr-only">
-                      {isDone ? " (Completed)" : " (Not completed)"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-
+      {/* Content-first workspace: Primary Lesson LEFT, Slim Sticky Outline RIGHT */}
+      <div className={`lesson-workspace${outlineVisible ? "" : " is-focus"}`}>
         <div className="lesson-reader-pane" ref={readerRef}>
           <div className="lesson-meta-bar">
             <p className="lesson-counter" aria-live="polite">Lesson {safeIndex + 1} of {lessons.length}</p>
@@ -250,6 +233,45 @@ export function LessonReader({
             </nav>
           </div>
         </div>
+
+        {outlineVisible && (
+          <nav className="lesson-outline" aria-label="Lesson outline">
+            <div className="lesson-outline-top">
+              <p className="lesson-outline-heading">Module outline</p>
+              <span className="lesson-outline-count">
+                {lessons.length === 1 ? "1 lesson" : `${lessons.length} lessons`}
+              </span>
+            </div>
+            <ol className="lesson-outline-list" role="list">
+              {lessons.map((item, itemIndex) => {
+                const itemValid = isValidLesson(item);
+                const isCurrent = itemIndex === safeIndex;
+                const isDone = itemValid && item.completed;
+                return (
+                  <li key={itemValid ? item.id : `invalid-${itemIndex}`}>
+                    <button
+                      type="button"
+                      className={`lesson-outline-item${isCurrent ? " is-active" : ""}${isDone ? " is-completed" : ""}`}
+                      aria-current={isCurrent ? "step" : undefined}
+                      disabled={saving}
+                      onClick={() => onNavigate?.(itemIndex)}
+                    >
+                      <span className="lesson-outline-marker" aria-hidden="true">
+                        {isDone ? "✓" : itemIndex + 1}
+                      </span>
+                      <span className="lesson-outline-title">
+                        {itemValid ? item.title : "Unavailable lesson"}
+                      </span>
+                      <span className="sr-only">
+                        {isDone ? " (Completed)" : " (Not completed)"}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
       </div>
     </div>
   );
@@ -278,6 +300,7 @@ export default function LessonViewer({ moduleId }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [scenarioSummary, setScenarioSummary] = useState(null);
+  const [outlineVisible, setOutlineVisible] = useState(true);
   const readerRef = useRef(null);
 
   useEffect(() => {
@@ -348,6 +371,8 @@ export default function LessonViewer({ moduleId }) {
           readerRef={readerRef}
           scenarioSummary={scenarioSummary}
           onScenarioSummaryChange={setScenarioSummary}
+          outlineVisible={outlineVisible}
+          onToggleOutline={() => setOutlineVisible(value => !value)}
         />
       ) : (
         <p className="muted lesson-loading-state" role="status">Loading lessons…</p>

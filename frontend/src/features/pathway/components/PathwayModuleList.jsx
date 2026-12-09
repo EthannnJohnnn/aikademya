@@ -1,3 +1,4 @@
+import { ProgressRing } from "../../../components/ui/Visuals";
 import PathwayModuleCard from "./PathwayModuleCard";
 import "./personalized-pathway.css";
 
@@ -9,11 +10,18 @@ export default function PathwayModuleList({ modules = [] }) {
     </div>;
   }
   const completed = modules.filter(module => module.status === "COMPLETED").length;
+  const percent = Math.round((completed / modules.length) * 100);
   const allComplete = completed === modules.length;
   return (
     <section className="pathway-list" aria-label="Pathway modules">
       <div className="pathway-progress-summary">
-        <span>{completed} of {modules.length} modules completed</span>
+        <div className="pathway-summary-row">
+          <div className="pathway-summary-left">
+            <ProgressRing value={percent} size={36} strokeWidth={3.8} tone="emerald" />
+            <span><strong>{percent}%</strong> · {completed} of {modules.length} modules completed</span>
+          </div>
+          <span className="pathway-count-chip">{modules.length} steps</span>
+        </div>
         <progress aria-label="Pathway completion" max={modules.length} value={completed} />
       </div>
       {allComplete ? <p className="pathway-complete" role="status">You have completed this pathway.</p> : null}
