@@ -3,12 +3,14 @@ import { contentAdminError, listAdminModules } from "../api/contentAdminApi";
 import ModulesLessonsTab from "../components/ModulesLessonsTab";
 import ScenariosTab from "../components/ScenariosTab";
 import CompetencyMappingsTab from "../components/CompetencyMappingsTab";
+import DiagnosticsTab from "../components/DiagnosticsTab";
 import "./content-management.css";
 
 const TABS = [
   { id: "modules", label: "Modules & Lessons" },
   { id: "scenarios", label: "Interactive Scenarios" },
   { id: "competencies", label: "Competency Mappings" },
+  { id: "diagnostics", label: "Diagnostics" },
 ];
 
 export default function ContentManagementPage() {
@@ -75,11 +77,11 @@ export default function ContentManagementPage() {
     <div className="content-admin-page">
       <header className="content-admin-header">
         <div>
-          <span className="eyebrow">ADMINISTRATOR CONTENT STUDIO</span>
+          <span className="eyebrow">Administrator content studio</span>
           <h1>Learning content management</h1>
           <p className="muted">
             Create, organize, and update AIKademya learning modules, lessons, interactive scenarios,
-            and competency pathway mappings.
+            competency mappings, and diagnostic assessments.
           </p>
         </div>
         <button
@@ -180,6 +182,9 @@ export default function ContentManagementPage() {
               modules={modulesState.items}
               onFeedback={handleFeedback}
             />
+          )}
+          {activeTab === "diagnostics" && (
+            <DiagnosticsTab onFeedback={handleFeedback} />
           )}
         </div>
       )}

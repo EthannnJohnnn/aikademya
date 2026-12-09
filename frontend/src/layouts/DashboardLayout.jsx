@@ -11,7 +11,12 @@ import {
   NavRouteIcon,
 } from "../components/ui/Icons";
 
-function userInitials(email) {
+function userInitials(fullName, email) {
+  if (typeof fullName === "string" && fullName.trim()) {
+    const words = fullName.trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+    return words[0].slice(0, 2).toUpperCase();
+  }
   if (typeof email !== "string" || !email.trim()) return "AI";
   const local = email.trim().split("@")[0] || "";
   const parts = local.split(/[._-]+/).filter(Boolean);
@@ -36,6 +41,9 @@ function pageHeadingFor(pathname) {
   }
   if (pathname.startsWith("/diagnostic")) {
     return ["AI Literacy Diagnostic", "Assess competencies and generate your learning pathway"];
+  }
+  if (pathname.startsWith("/pathway")) {
+    return ["Learning Pathway", "Follow your personalized module sequence"];
   }
   if (pathname.startsWith("/certificates")) {
     return ["Certificates", "Issue and download verified training certificates"];
@@ -230,10 +238,10 @@ export default function DashboardLayout() {
 
           <div className="topbar-user">
             <span className="topbar-avatar" aria-hidden="true">
-              {userInitials(user.email)}
+              {userInitials(user.fullName, user.email)}
             </span>
             <div className="topbar-user-meta">
-              <span className="user-email">{user.email}</span>
+              <span className="user-email">{user.fullName || user.email}</span>
               <span className="topbar-user-role">{roleSummary(user.roles)}</span>
             </div>
           </div>

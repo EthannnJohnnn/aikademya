@@ -24,9 +24,9 @@ test("role defaults and navigation respect individual and combined assignments",
   assert.equal(homeFor(teacher), "/dashboard");
   assert.equal(homeFor(admin), "/admin/dashboard");
   assert.equal(homeFor(both), "/admin/dashboard");
-  assert.deepEqual(navigationFor(teacher).map(item => item.path), ["/dashboard", "/account", "/diagnostic", "/modules", "/certificates"]);
+  assert.deepEqual(navigationFor(teacher).map(item => item.path), ["/dashboard", "/account", "/diagnostic", "/pathway", "/modules", "/certificates"]);
   assert.deepEqual(navigationFor(admin).map(item => item.path), ["/admin/dashboard", "/admin/content", "/account"]);
-  assert.equal(navigationFor(both).length, 7);
+  assert.equal(navigationFor(both).length, 8);
   for (const roles of [[], null, ["Unsupported"], [null], [{ roleName: "Administrator" }], ["ROLE_ADMIN"], ["teacher"]]) {
     assert.equal(homeFor({ roles }), "/access-denied");
     assert.deepEqual(navigationFor({ roles }), []);
@@ -61,6 +61,8 @@ test("direct routes render the permitted page and deny the opposite role", () =>
   assert.doesNotMatch(render("/admin/dashboard", teacher), /Loading your school overview/);
   assert.match(render("/dashboard", admin), /Access denied/);
   assert.match(render("/diagnostic", admin), /Access denied/);
+  assert.match(render("/pathway", admin), /Access denied/);
+  assert.match(render("/pathway", teacher), /Your personalized learning pathway/);
   assert.match(render("/modules", admin), /Access denied/);
   assert.match(render("/modules/7", admin), /Access denied/);
   assert.match(render("/modules", teacher), /Module catalog/);
@@ -74,13 +76,15 @@ test("direct routes render the permitted page and deny the opposite role", () =>
 test("navigation hides inaccessible links and missing roles cannot open account or learning pages", () => {
   const teacherHtml = render("/dashboard", teacher);
   assert.match(teacherHtml, /href="\/diagnostic"/);
+  assert.match(teacherHtml, /href="\/pathway"/);
   assert.doesNotMatch(teacherHtml, /href="\/admin\/dashboard"/);
   assert.doesNotMatch(teacherHtml, /href="\/admin\/content"/);
   const adminHtml = render("/admin/dashboard", admin);
   assert.match(adminHtml, /href="\/admin\/content"/);
   assert.match(adminHtml, /href="\/account"/);
   assert.doesNotMatch(adminHtml, /href="\/diagnostic"/);
-  for (const path of ["/dashboard", "/admin/dashboard", "/admin/content", "/account", "/diagnostic", "/modules", "/modules/7"]) {
+  assert.doesNotMatch(adminHtml, /href="\/pathway"/);
+  for (const path of ["/dashboard", "/admin/dashboard", "/admin/content", "/account", "/diagnostic", "/pathway", "/modules", "/modules/7"]) {
     const html = render(path, unknown);
     assert.match(html, /Access denied/);
     assert.match(html, /Logout/);

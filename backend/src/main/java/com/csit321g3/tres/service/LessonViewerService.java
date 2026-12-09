@@ -6,6 +6,7 @@ import com.csit321g3.tres.entity.Role;
 import com.csit321g3.tres.entity.User;
 import com.csit321g3.tres.repository.LessonCompletionRepository;
 import com.csit321g3.tres.repository.LessonRepository;
+import com.csit321g3.tres.repository.ScenarioRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -21,15 +22,17 @@ public class LessonViewerService {
     private final LearningModuleService modules;
     private final LessonRepository lessons;
     private final LessonCompletionRepository completions;
+    private final ScenarioRepository scenarios;
     private final LessonProgressService progress;
 
     public LessonViewerService(SchoolAccessService access, LearningModuleService modules,
                                LessonRepository lessons, LessonCompletionRepository completions,
-                               LessonProgressService progress) {
+                               ScenarioRepository scenarios, LessonProgressService progress) {
         this.access = access;
         this.modules = modules;
         this.lessons = lessons;
         this.completions = completions;
+        this.scenarios = scenarios;
         this.progress = progress;
     }
 
@@ -55,6 +58,10 @@ public class LessonViewerService {
         if (!completions.existsByTeacherUserIdAndLessonId(user.getUserId(), lessonId)) {
             if (!StringUtils.hasText(lesson.getContentText()) && !StringUtils.hasText(lesson.getImageUrl())) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Lesson has no published content");
+            }
+            if (scenarios.countUnpassedInteractiveByLesson(lessonId, user.getUserId()) > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Complete all practice scenarios with the recommended choice before marking this lesson complete");
             }
             completions.saveAndFlush(new LessonCompletion(user, lesson));
         }

@@ -22,9 +22,10 @@ function toneForLevel(level) {
   return "cobalt";
 }
 
-export default function DiagnosticResultContent({ result }) {
+export default function DiagnosticResultContent({ result, pathwayId = null }) {
   const hasOverall = result.overallScore != null;
   const overallPercent = hasOverall ? Number(result.overallScore) : 0;
+  const resolvedPathwayId = pathwayId ?? result.resultId;
 
   return (
     <>
@@ -97,15 +98,33 @@ export default function DiagnosticResultContent({ result }) {
         ) : <p role="status">No competency results are available.</p>}
       </section>
 
-      <div className="diagnostic-results-actions">
-        {result.resultId != null ? (
-          <Link className="primary-button" to={`/recommended-modules/${encodeURIComponent(result.resultId)}`}>
-            View recommended modules
+      <footer className="diagnostic-next-steps" aria-label="Next steps after diagnostic">
+        <div className="diagnostic-next-header">
+          <div>
+            <h3>Next steps</h3>
+            <p className="muted">Continue with modules matched to your results or review your personalized pathway.</p>
+          </div>
+          <Link className="secondary-button diagnostic-back-link" to="/diagnostic">
+            <span aria-hidden="true">←</span> Back to diagnostic
           </Link>
-        ) : null}
-        <Link className="primary-button" to="/modules">Browse learning modules</Link>
-        <Link className="secondary-button" to="/diagnostic">Back to diagnostic</Link>
-      </div>
+        </div>
+
+        <div className="diagnostic-results-actions">
+          {result.resultId != null ? (
+            <Link className="primary-button" to={`/recommended-modules/${encodeURIComponent(result.resultId)}`}>
+              View recommended modules <span aria-hidden="true">→</span>
+            </Link>
+          ) : null}
+          {resolvedPathwayId != null ? (
+            <Link className="secondary-button" to={`/pathway/${encodeURIComponent(resolvedPathwayId)}`}>
+              View personalized learning pathway
+            </Link>
+          ) : null}
+          <Link className={result.resultId != null ? "secondary-button" : "primary-button"} to="/modules">
+            Browse learning modules
+          </Link>
+        </div>
+      </footer>
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
   safeImage,
 } from "../lib/lessonViewer";
 import { PanelRightIcon } from "../../../components/ui/Icons";
+import { ProgressRing } from "../../../components/ui/Visuals";
 import LessonContent from "./LessonContent";
 import LessonScenarios from "./LessonScenarios";
 
@@ -74,21 +75,31 @@ export function LessonReader({
   const nextLesson = safeIndex < lessons.length - 1 ? lessons[safeIndex + 1] : null;
   const prevTitle = isValidLesson(prevLesson) ? prevLesson.title : null;
   const nextTitle = isValidLesson(nextLesson) ? nextLesson.title : null;
-  const hasUnattemptedScenarios = valid
+  const scenarioLocked = Boolean(
+    valid
     && !lesson.completed
     && scenarioSummary
     && scenarioSummary.total > 0
-    && scenarioSummary.attempted < scenarioSummary.total;
+    && scenarioSummary.recommended < scenarioSummary.total
+  );
+  const hasUnattemptedScenarios = Boolean(
+    scenarioLocked && scenarioSummary.attempted < scenarioSummary.total
+  );
 
   return (
     <div className="lesson-reader-shell">
       <div className="lesson-progress-summary">
         <div className="lesson-progress-heading">
-          <span id={progressLabelId} className="lesson-progress-label">Module lessons progress</span>
+          <div className="lesson-progress-overview">
+            <ProgressRing value={completionPercent} size={38} strokeWidth={3.8} tone="emerald" />
+            <div className="lesson-progress-copy">
+              <span id={progressLabelId} className="lesson-progress-label">Module lessons progress</span>
+              <span className="lesson-progress-stats">
+                {completedCount} of {lessons.length} completed ({completionPercent}%)
+              </span>
+            </div>
+          </div>
           <div className="lesson-progress-actions">
-            <span className="lesson-progress-stats">
-              {completedCount} of {lessons.length} completed ({completionPercent}%)
-            </span>
             {showResumeShortcut && (
               <button
                 type="button"
@@ -119,8 +130,7 @@ export function LessonReader({
           aria-labelledby={progressLabelId}
         />
         <p className="lesson-completion-note">
-          To complete this module, mark all lessons complete and submit an answer to each interactive scenario.
-          Any answer counts; use the feedback to learn.
+          To complete this module and unlock its certificate, finish every lesson and pass each interactive scenario with the recommended choice.
         </p>
         {allCompleted && (
           <div className="message message-success lesson-all-complete" role="status">
@@ -140,7 +150,7 @@ export function LessonReader({
         )}
       </div>
 
-      {/* Content-first workspace: Primary Lesson LEFT, Slim Sticky Outline RIGHT */}
+      {/* Content-first workspace: Primary Reader LEFT, Slim Sticky Outline RIGHT */}
       <div className={`lesson-workspace${outlineVisible ? "" : " is-focus"}`}>
         <div className="lesson-reader-pane" ref={readerRef}>
           <div className="lesson-meta-bar">
@@ -192,21 +202,35 @@ export function LessonReader({
 
           <div className="lesson-footer">
             {valid && (
-              <div className="lesson-completion-bar">
+              <div className={`lesson-completion-bar${lesson.completed ? " is-completed" : ""}`}>
+                <div className="lesson-completion-info">
+                  {lesson.completed ? (
+                    <>
+                      <strong className="lesson-completion-heading">Lesson completed</strong>
+                      <span className="lesson-completion-note">Saved to your lesson progress.</span>
+                    </>
+                  ) : scenarioLocked ? (
+                    <span className="lesson-practice-nudge">
+                      <span className="lesson-nudge-dot" aria-hidden="true" />
+                      <span>
+                        {hasUnattemptedScenarios
+                          ? `Complete the practice ${scenarioSummary.total === 1 ? "scenario" : "scenarios"} above with the recommended choice to unlock completion.`
+                          : `Select the recommended practice choice above to unlock completion.`}
+                      </span>
+                    </span>
+                  ) : (
+                    <>
+                      <strong className="lesson-completion-heading">Finished reading this lesson?</strong>
+                      <span className="lesson-completion-note">Mark it complete to update your module progress.</span>
+                    </>
+                  )}
+                </div>
                 <button
                   className={lesson.completed ? "lesson-complete-button is-completed" : "primary-button lesson-complete-button"}
                   type="button"
-                  disabled={saving || lesson.completed || (!text && !image)}
+                  disabled={saving || lesson.completed || (!text && !image) || scenarioLocked}
                   onClick={() => onComplete?.(lesson.id)}
                 >{lesson.completed ? "Completed" : saving ? "Saving…" : "Mark as Complete"}</button>
-                {lesson.completed && (
-                  <span className="lesson-completion-note">Saved to your lesson progress.</span>
-                )}
-                {hasUnattemptedScenarios && (
-                  <span className="lesson-practice-nudge">
-                    Tip: Try the practice {scenarioSummary.total === 1 ? "scenario" : "scenarios"} above before moving on.
-                  </span>
-                )}
               </div>
             )}
 
@@ -218,18 +242,18 @@ export function LessonReader({
                 onClick={() => onNavigate?.(safeIndex - 1)}
               >Previous lesson{prevTitle && <><span className="sr-only">: </span><span className="lesson-nav-title">{prevTitle}</span></>}</button>
 
-              {safeIndex >= lessons.length - 1 && (
-                <SafeLink to="/modules" className="secondary-button lesson-nav-catalog">
-                  Back to module catalog
-                </SafeLink>
-              )}
-
               <button
                 className="secondary-button lesson-nav-button lesson-nav-next"
                 type="button"
                 disabled={saving || safeIndex >= lessons.length - 1}
                 onClick={() => onNavigate?.(safeIndex + 1)}
               >Next lesson{nextTitle && <><span className="sr-only">: </span><span className="lesson-nav-title">{nextTitle}</span></>}</button>
+
+              {safeIndex >= lessons.length - 1 && (
+                <SafeLink to="/modules" className="secondary-button lesson-nav-catalog">
+                  Back to module catalog
+                </SafeLink>
+              )}
             </nav>
           </div>
         </div>
@@ -347,12 +371,9 @@ export default function LessonViewer({ moduleId }) {
   }
 
   return (
-    <section className="settings-card lesson-viewer">
-      <div className="lesson-viewer-header">
-        <h2>Lessons</h2>
-      </div>
+    <section className="lesson-viewer-shell">
       {result.error ? (
-        <div className="lesson-error-state" role="alert">
+        <div className="settings-card lesson-error-state" role="alert">
           <p className="message message-error">{result.error}</p>
           <button className="secondary-button" type="button" onClick={() => {
             setResult({});
@@ -375,7 +396,9 @@ export default function LessonViewer({ moduleId }) {
           onToggleOutline={() => setOutlineVisible(value => !value)}
         />
       ) : (
-        <p className="muted lesson-loading-state" role="status">Loading lessons…</p>
+        <div className="settings-card">
+          <p className="muted lesson-loading-state" role="status">Loading lessons…</p>
+        </div>
       )}
     </section>
   );

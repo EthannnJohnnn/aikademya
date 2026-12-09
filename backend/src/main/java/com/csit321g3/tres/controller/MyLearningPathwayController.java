@@ -16,6 +16,13 @@ public class MyLearningPathwayController {
         this.service = service;
     }
 
+    @GetMapping("/latest")
+    public ResponseEntity<PersonalizedPathwayResponse> getLatest(Authentication authentication) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(service.getLatestForTeacher(authentication));
+    }
+
     @GetMapping("/{resultId}")
     public ResponseEntity<PersonalizedPathwayResponse> getForResult(
             @PathVariable Integer resultId, Authentication authentication) {

@@ -49,8 +49,9 @@ public class LessonProgressService {
         if (required.isEmpty()) return;
         long scenarioCount = scenarios.countInteractiveByModule(module.getId());
         long unanswered = scenarios.countUnansweredInteractiveByModule(module.getId(), teacher.getUserId());
+        long unpassed = scenarios.countUnpassedInteractiveByModule(module.getId(), teacher.getUserId());
         if (required.stream().noneMatch(lesson -> lesson.completed()) && scenarioCount == unanswered) return;
-        boolean finished = unanswered == 0 && required.stream().allMatch(lesson -> lesson.completed()
+        boolean finished = unpassed == 0 && required.stream().allMatch(lesson -> lesson.completed()
             && (StringUtils.hasText(lesson.contentText()) || StringUtils.hasText(lesson.imageUrl())));
         var next = finished ? ProgressStatus.COMPLETED : ProgressStatus.IN_PROGRESS;
         if (next.ordinal() <= current.ordinal()) return;

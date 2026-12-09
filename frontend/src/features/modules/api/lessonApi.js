@@ -20,6 +20,10 @@ export function lessonError(error, saving = false) {
   if (error.status === 401) return "Your session has expired. Sign in again to continue.";
   if (error.status === 403) return "Access denied. Sign in with a teacher account.";
   if (error.status === 404) return "This learning content is no longer available.";
-  if (error.status === 409) return "This lesson has no learning content yet.";
+  if (error.status === 409) {
+    return saving
+      ? "Complete this lesson’s content and practice scenarios with the recommended choice first."
+      : "This lesson has no learning content yet.";
+  }
   return saving ? "Couldn’t save completion. Try again." : "Couldn’t load the lessons.";
 }

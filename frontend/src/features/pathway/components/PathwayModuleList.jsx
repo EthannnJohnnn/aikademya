@@ -1,13 +1,25 @@
+import { Link } from "react-router";
 import { ProgressRing } from "../../../components/ui/Visuals";
 import PathwayModuleCard from "./PathwayModuleCard";
 import "./personalized-pathway.css";
 
-export default function PathwayModuleList({ modules = [] }) {
+export default function PathwayModuleList({ modules = [], hasResult = false }) {
   if (modules.length === 0) {
-    return <div className="pathway-empty" role="status">
-      <h2>No pathway assigned yet</h2>
-      <p>Your personalized learning pathway will appear here when modules are assigned to this result.</p>
-    </div>;
+    return (
+      <div className="pathway-empty" role="status">
+        <h2>No pathway assigned yet</h2>
+        <p>
+          {hasResult
+            ? "Your personalized learning pathway will appear here when modules are assigned to this result."
+            : "Complete the AI Literacy Diagnostic to generate your prioritized learning pathway."}
+        </p>
+        {!hasResult ? (
+          <Link className="primary-button pathway-empty-cta" to="/diagnostic">
+            Take diagnostic
+          </Link>
+        ) : null}
+      </div>
+    );
   }
   const completed = modules.filter(module => module.status === "COMPLETED").length;
   const percent = Math.round((completed / modules.length) * 100);

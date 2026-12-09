@@ -45,7 +45,7 @@ test("reader shows lesson outline, completion progress, status pills and all-com
   assert.match(allDone, /href="\/certificates"[^>]*>View certificates/);
   assert.match(allDone, /href="\/dashboard"[^>]*>Teacher dashboard/);
   assert.match(allDone, /href="\/modules"[^>]*>Browse more modules/);
-  assert.match(allDone, /submit an answer to each interactive scenario/);
+  assert.match(allDone, /pass each interactive scenario with the recommended choice/);
   assert.match(allDone, /Saved to your lesson progress\./);
   assert.doesNotMatch(allDone, /Resume:/);
 });
@@ -69,7 +69,23 @@ test("reader formats markdown-lite headings, lists and inline styles safely and 
   assert.match(formatted, /<code[^>]*>examples<\/code>/);
   assert.match(formatted, /<li>Verify &lt;sources&gt;<\/li>/);
   assert.match(formatted, /<img[^>]+src="http:\/\/localhost:8080\/api\/images\/15"/);
-  assert.match(formatted, /Try the practice scenario above/);
+  assert.match(formatted, /Complete the practice scenario above with the recommended choice/);
+  assert.match(formatted, /disabled=""[^>]*>Mark as Complete/);
+
+  const wrongChoice = render({
+    lessons: [{ id: 42, title: "Structured Lesson", contentText: "Read.", completed: false }],
+    index: 0,
+    scenarioSummary: { total: 1, attempted: 1, recommended: 0 },
+  });
+  assert.match(wrongChoice, /Select the recommended practice choice above to unlock completion/);
+  assert.match(wrongChoice, /disabled=""[^>]*>Mark as Complete/);
+
+  const passedChoice = render({
+    lessons: [{ id: 42, title: "Structured Lesson", contentText: "Read.", completed: false }],
+    index: 0,
+    scenarioSummary: { total: 1, attempted: 1, recommended: 1 },
+  });
+  assert.doesNotMatch(passedChoice, /disabled=""[^>]*>Mark as Complete/);
 });
 
 test("reader defaults to first incomplete lesson, shows resume shortcut and adjacent lesson titles", () => {

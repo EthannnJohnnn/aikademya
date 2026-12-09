@@ -8,9 +8,11 @@ import java.util.Locale;
 
 public record AccountUpdateRequest(
     @NotBlank @Email @Size(max = 254)
-    @Pattern(regexp = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") String email
+    @Pattern(regexp = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") String email,
+    @Size(max = 120) String fullName
 ) {
     public AccountUpdateRequest {
         if (email != null) email = email.trim().toLowerCase(Locale.ROOT);
+        if (fullName != null) fullName = fullName.strip().replaceAll("\\s+", " ");
     }
 }

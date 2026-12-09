@@ -897,6 +897,11 @@ button:disabled {
   align-items: start;
 }
 
+.account-main-column {
+  display: grid;
+  gap: 20px;
+}
+
 /* Diagnostic Questionnaire */
 .diagnostic-page {
   max-width: 820px;

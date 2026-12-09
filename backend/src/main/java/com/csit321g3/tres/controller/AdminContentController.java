@@ -207,4 +207,64 @@ public class AdminContentController {
             Authentication authentication) {
         mappingService.remove(competencyId, moduleId, authentication);
     }
+
+    // --- Diagnostic Assessments & Questions ---
+
+    @GetMapping("/assessments")
+    public ResponseEntity<List<AdminAssessmentResponse>> listAssessments(Authentication authentication) {
+        return ok(contentService.listAssessments(authentication));
+    }
+
+    @PostMapping("/assessments")
+    public ResponseEntity<AdminAssessmentResponse> createAssessment(
+            @Valid @RequestBody AssessmentRequest request,
+            Authentication authentication) {
+        return created(contentService.createAssessment(request, authentication));
+    }
+
+    @PutMapping("/assessments/{assessmentId}")
+    public ResponseEntity<AdminAssessmentResponse> updateAssessment(
+            @PathVariable @Positive Integer assessmentId,
+            @Valid @RequestBody AssessmentRequest request,
+            Authentication authentication) {
+        return ok(contentService.updateAssessment(assessmentId, request, authentication));
+    }
+
+    @DeleteMapping("/assessments/{assessmentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAssessment(
+            @PathVariable @Positive Integer assessmentId,
+            Authentication authentication) {
+        contentService.deleteAssessment(assessmentId, authentication);
+    }
+
+    @GetMapping("/assessments/{assessmentId}/questions")
+    public ResponseEntity<List<AdminQuestionResponse>> listQuestions(
+            @PathVariable @Positive Integer assessmentId,
+            Authentication authentication) {
+        return ok(contentService.listQuestions(assessmentId, authentication));
+    }
+
+    @PostMapping("/questions")
+    public ResponseEntity<AdminQuestionResponse> createQuestion(
+            @Valid @RequestBody QuestionRequest request,
+            Authentication authentication) {
+        return created(contentService.createQuestion(request, authentication));
+    }
+
+    @PutMapping("/questions/{questionId}")
+    public ResponseEntity<AdminQuestionResponse> updateQuestion(
+            @PathVariable @Positive Integer questionId,
+            @Valid @RequestBody QuestionRequest request,
+            Authentication authentication) {
+        return ok(contentService.updateQuestion(questionId, request, authentication));
+    }
+
+    @DeleteMapping("/questions/{questionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteQuestion(
+            @PathVariable @Positive Integer questionId,
+            Authentication authentication) {
+        contentService.deleteQuestion(questionId, authentication);
+    }
 }

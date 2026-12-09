@@ -12,7 +12,7 @@ after(async () => { globalThis.fetch = originalFetch; await server.close(); });
 const { apiClient, ApiError, errorMessage } = await server.ssrLoadModule("/src/lib/apiClient.js");
 const { emailError } = await server.ssrLoadModule("/src/lib/validation.js");
 const { login, me, logout } = await server.ssrLoadModule("/src/features/auth/api/sessionApi.js");
-const { getMe, updateMe } = await server.ssrLoadModule("/src/features/account/api/accountApi.js");
+const { getMe, updateMe, changePassword } = await server.ssrLoadModule("/src/features/account/api/accountApi.js");
 
 test("API methods use credentialed requests and fresh CSRF tokens for auth and account mutations", async () => {
   const calls = [];
@@ -93,6 +93,23 @@ test("account saves stop on missing CSRF and preserve conflict errors", async ()
     assert.match(errorMessage(error), /already in use/);
     return true;
   });
+});
+
+test("account update supports fullName and password change sends fresh CSRF token", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push({ path: new URL(url).pathname, ...options });
+    return new URL(url).pathname === "/api/auth/csrf"
+      ? Response.json({ token: "csrf-pw", headerName: "X-CSRF-TOKEN" })
+      : new Response(null, { status: 204 });
+  };
+  await updateMe({ email: "teacher@example.com", fullName: "Maria Santos" });
+  await changePassword({ currentPassword: "old-password", newPassword: "new-password" });
+  assert.deepEqual(JSON.parse(calls[1].body), { email: "teacher@example.com", fullName: "Maria Santos" });
+  assert.equal(calls[3].path, "/api/account/me/password");
+  assert.equal(calls[3].method, "PATCH");
+  assert.equal(calls[3].headers["X-CSRF-TOKEN"], "csrf-pw");
+  assert.deepEqual(JSON.parse(calls[3].body), { currentPassword: "old-password", newPassword: "new-password" });
 });
 
 test("aborted requests remain distinguishable from connection failures", async () => {

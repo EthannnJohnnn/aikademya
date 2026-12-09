@@ -9,5 +9,7 @@ public interface QuestionRepository extends JpaRepository<Question, Integer> {
 
     boolean existsByAssessment_AssessmentId(Integer assessmentId);
 
+    long countByAssessment_AssessmentId(Integer assessmentId);
+
     List<Question> findByAssessment_AssessmentIdOrderByQuestionIdAsc(Integer assessmentId);
 }

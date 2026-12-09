@@ -143,6 +143,43 @@ export function deleteCompetencyModule(competencyId, moduleId) {
   );
 }
 
+// --- Diagnostic Assessments & Questions ---
+
+export async function listAdminAssessments(signal) {
+  return assertArray(await apiClient.get("/api/admin/content/assessments", { signal }), "assessment");
+}
+
+export function createAdminAssessment(payload) {
+  return adminWrite("/api/admin/content/assessments", "POST", payload);
+}
+
+export function updateAdminAssessment(assessmentId, payload) {
+  return adminWrite(`/api/admin/content/assessments/${encodeURIComponent(assessmentId)}`, "PUT", payload);
+}
+
+export function deleteAdminAssessment(assessmentId) {
+  return adminWrite(`/api/admin/content/assessments/${encodeURIComponent(assessmentId)}`, "DELETE");
+}
+
+export async function listAdminQuestions(assessmentId, signal) {
+  return assertArray(
+    await apiClient.get(`/api/admin/content/assessments/${encodeURIComponent(assessmentId)}/questions`, { signal }),
+    "question",
+  );
+}
+
+export function createAdminQuestion(payload) {
+  return adminWrite("/api/admin/content/questions", "POST", payload);
+}
+
+export function updateAdminQuestion(questionId, payload) {
+  return adminWrite(`/api/admin/content/questions/${encodeURIComponent(questionId)}`, "PUT", payload);
+}
+
+export function deleteAdminQuestion(questionId) {
+  return adminWrite(`/api/admin/content/questions/${encodeURIComponent(questionId)}`, "DELETE");
+}
+
 export function contentAdminError(error, action = "load") {
   if (error?.code === "NETWORK_ERROR" || error?.code === "INVALID_RESPONSE") {
     return error.message;
@@ -174,6 +211,15 @@ export function contentAdminError(error, action = "load") {
     }
     if (action === "create-competency" || action === "update-competency") {
       return "A competency with that name already exists.";
+    }
+    if (action === "create-assessment" || action === "update-assessment") {
+      return "A diagnostic assessment with that title already exists.";
+    }
+    if (action === "delete-assessment") {
+      return "This diagnostic cannot be deleted while it still has questions or recorded teacher attempts.";
+    }
+    if (action === "delete-question") {
+      return "This question cannot be deleted because teachers have already submitted responses to it.";
     }
     return "This change conflicts with existing learning records.";
   }

@@ -19,10 +19,13 @@ public class AdminContentService {
     private final LessonService lessonService;
     private final ScenarioService scenarioService;
     private final CompetencyService competencyService;
+    private final AssessmentService assessmentService;
+    private final QuestionService questionService;
     private final LessonRepository lessonRepository;
     private final ScenarioRepository scenarioRepository;
     private final ScenarioOptionRepository scenarioOptionRepository;
     private final CompetencyModuleRepository competencyModuleRepository;
+    private final QuestionRepository questionRepository;
 
     public AdminContentService(
             SchoolAccessService access,
@@ -30,19 +33,25 @@ public class AdminContentService {
             LessonService lessonService,
             ScenarioService scenarioService,
             CompetencyService competencyService,
+            AssessmentService assessmentService,
+            QuestionService questionService,
             LessonRepository lessonRepository,
             ScenarioRepository scenarioRepository,
             ScenarioOptionRepository scenarioOptionRepository,
-            CompetencyModuleRepository competencyModuleRepository) {
+            CompetencyModuleRepository competencyModuleRepository,
+            QuestionRepository questionRepository) {
         this.access = access;
         this.moduleService = moduleService;
         this.lessonService = lessonService;
         this.scenarioService = scenarioService;
         this.competencyService = competencyService;
+        this.assessmentService = assessmentService;
+        this.questionService = questionService;
         this.lessonRepository = lessonRepository;
         this.scenarioRepository = scenarioRepository;
         this.scenarioOptionRepository = scenarioOptionRepository;
         this.competencyModuleRepository = competencyModuleRepository;
+        this.questionRepository = questionRepository;
     }
 
     private void requireAdministrator(Authentication authentication) {
@@ -242,6 +251,112 @@ public class AdminContentService {
         competencyService.findById(competencyId);
         competencyModuleRepository.deleteByCompetencyCompetencyId(competencyId);
         competencyService.delete(competencyId);
+    }
+
+    // --- Diagnostic Assessments & Questions ---
+
+    @Transactional(readOnly = true)
+    public List<AdminAssessmentResponse> listAssessments(Authentication authentication) {
+        requireAdministrator(authentication);
+        return assessmentService.findAll().stream()
+                .sorted(Comparator.comparing(Assessment::getAssessmentId))
+                .map(this::toAssessmentResponse)
+                .toList();
+    }
+
+    @Transactional
+    public AdminAssessmentResponse createAssessment(AssessmentRequest request, Authentication authentication) {
+        requireAdministrator(authentication);
+        String trimmed = request.title().trim();
+        boolean duplicate = assessmentService.findAll().stream()
+                .anyMatch(item -> item.getTitle() != null && item.getTitle().trim().equalsIgnoreCase(trimmed));
+        if (duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Diagnostic assessment title already exists");
+        }
+        return toAssessmentResponse(assessmentService.create(request));
+    }
+
+    @Transactional
+    public AdminAssessmentResponse updateAssessment(Integer assessmentId, AssessmentRequest request, Authentication authentication) {
+        requireAdministrator(authentication);
+        assessmentService.findById(assessmentId);
+        String trimmed = request.title().trim();
+        boolean duplicate = assessmentService.findAll().stream()
+                .anyMatch(item -> !Objects.equals(item.getAssessmentId(), assessmentId)
+                        && item.getTitle() != null
+                        && item.getTitle().trim().equalsIgnoreCase(trimmed));
+        if (duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Diagnostic assessment title already exists");
+        }
+        return toAssessmentResponse(assessmentService.update(assessmentId, request));
+    }
+
+    @Transactional
+    public void deleteAssessment(Integer assessmentId, Authentication authentication) {
+        requireAdministrator(authentication);
+        assessmentService.delete(assessmentId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminQuestionResponse> listQuestions(Integer assessmentId, Authentication authentication) {
+        requireAdministrator(authentication);
+        assessmentService.findById(assessmentId);
+        return questionRepository.findByAssessment_AssessmentIdOrderByQuestionIdAsc(assessmentId).stream()
+                .map(this::toQuestionResponse)
+                .toList();
+    }
+
+    @Transactional
+    public AdminQuestionResponse createQuestion(QuestionRequest request, Authentication authentication) {
+        requireAdministrator(authentication);
+        validateAdminQuestionRequest(request);
+        competencyService.findById(request.competencyId());
+        return toQuestionResponse(questionService.create(request));
+    }
+
+    @Transactional
+    public AdminQuestionResponse updateQuestion(Integer questionId, QuestionRequest request, Authentication authentication) {
+        requireAdministrator(authentication);
+        validateAdminQuestionRequest(request);
+        competencyService.findById(request.competencyId());
+        return toQuestionResponse(questionService.update(questionId, request));
+    }
+
+    @Transactional
+    public void deleteQuestion(Integer questionId, Authentication authentication) {
+        requireAdministrator(authentication);
+        questionService.delete(questionId);
+    }
+
+    private void validateAdminQuestionRequest(QuestionRequest request) {
+        if (request.prompt() == null || request.prompt().isBlank()
+                || request.choices() == null || request.choices().size() < 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question prompt and at least 2 answer choices are required");
+        }
+    }
+
+    private AdminAssessmentResponse toAssessmentResponse(Assessment assessment) {
+        return new AdminAssessmentResponse(
+                assessment.getAssessmentId(),
+                assessment.getTitle(),
+                questionRepository.countByAssessment_AssessmentId(assessment.getAssessmentId()));
+    }
+
+    private AdminQuestionResponse toQuestionResponse(Question question) {
+        List<AdminQuestionChoiceResponse> choiceList = question.getChoices().stream()
+                .map(choice -> new AdminQuestionChoiceResponse(
+                        choice.getChoiceId(),
+                        choice.getLabel(),
+                        choice.getPosition(),
+                        choice.getRubricPoints()))
+                .toList();
+        return new AdminQuestionResponse(
+                question.getQuestionId(),
+                question.getAssessment().getAssessmentId(),
+                question.getCompetencyId(),
+                question.getQuestionType(),
+                question.getPrompt(),
+                choiceList);
     }
 
     private AdminModuleResponse toModuleResponse(LearningModule module) {

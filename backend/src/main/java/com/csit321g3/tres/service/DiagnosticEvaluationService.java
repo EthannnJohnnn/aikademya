@@ -2,11 +2,15 @@ package com.csit321g3.tres.service;
 
 import com.csit321g3.tres.dto.CompetencyResultResponse;
 import com.csit321g3.tres.dto.DiagnosticResultSummaryResponse;
+import com.csit321g3.tres.dto.TeacherDiagnosticHistoryItem;
 import com.csit321g3.tres.entity.*;
 import com.csit321g3.tres.repository.AssessmentAttemptRepository;
+import com.csit321g3.tres.repository.CompetencyModuleRepository;
 import com.csit321g3.tres.repository.CompetencyRepository;
 import com.csit321g3.tres.repository.CompetencyScoreRepository;
 import com.csit321g3.tres.repository.DiagnosticResultRepository;
+import com.csit321g3.tres.repository.LearningPathwayRepository;
+import com.csit321g3.tres.repository.PathwayModuleRepository;
 import com.csit321g3.tres.repository.QuestionRepository;
 import com.csit321g3.tres.repository.ResponseRepository;
 import com.csit321g3.tres.repository.UserRoleRepository;
@@ -15,6 +19,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,11 +37,17 @@ public class DiagnosticEvaluationService {
     private final DiagnosticResultRepository resultRepository;
     private final CompetencyScoreRepository scoreRepository;
     private final UserRoleRepository userRoleRepository;
+    private final CompetencyModuleRepository competencyModuleRepository;
+    private final LearningPathwayRepository learningPathwayRepository;
+    private final PathwayModuleRepository pathwayModuleRepository;
 
     public DiagnosticEvaluationService(AssessmentAttemptRepository attemptRepository,
             QuestionRepository questionRepository, ResponseRepository responseRepository,
             CompetencyRepository competencyRepository, DiagnosticResultRepository resultRepository,
-            CompetencyScoreRepository scoreRepository, UserRoleRepository userRoleRepository) {
+            CompetencyScoreRepository scoreRepository, UserRoleRepository userRoleRepository,
+            CompetencyModuleRepository competencyModuleRepository,
+            LearningPathwayRepository learningPathwayRepository,
+            PathwayModuleRepository pathwayModuleRepository) {
         this.attemptRepository = attemptRepository;
         this.questionRepository = questionRepository;
         this.responseRepository = responseRepository;
@@ -44,6 +55,9 @@ public class DiagnosticEvaluationService {
         this.resultRepository = resultRepository;
         this.scoreRepository = scoreRepository;
         this.userRoleRepository = userRoleRepository;
+        this.competencyModuleRepository = competencyModuleRepository;
+        this.learningPathwayRepository = learningPathwayRepository;
+        this.pathwayModuleRepository = pathwayModuleRepository;
     }
 
     @Transactional
@@ -62,6 +76,11 @@ public class DiagnosticEvaluationService {
                         "A legacy result exists without rubric-based competency evaluation");
             }
             return toSummary(existing);
+        }
+        if (resultRepository.existsByAttempt_User_UserIdAndAttempt_Assessment_AssessmentId(
+                currentUserId, attempt.getAssessment().getAssessmentId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "You have already completed this diagnostic assessment");
         }
 
         List<Question> questions = questionRepository.findByAssessment_AssessmentIdOrderByQuestionIdAsc(
@@ -146,7 +165,81 @@ public class DiagnosticEvaluationService {
         result = resultRepository.save(result);
         for (CompetencyScore score : competencyScores) score.setResult(result);
         scoreRepository.saveAll(competencyScores);
+        generatePersonalizedPathway(result, competencyScores);
         return toSummary(result);
+    }
+
+    private void generatePersonalizedPathway(DiagnosticResult result, List<CompetencyScore> competencyScores) {
+        User teacher = result.getAttempt().getUser();
+        if (!learningPathwayRepository
+                .findAllByUser_UserIdAndResult_ResultIdOrderByPathwayIdAsc(teacher.getUserId(), result.getResultId())
+                .isEmpty()) {
+            return;
+        }
+
+        List<CompetencyScore> scored = competencyScores.stream()
+                .filter(score -> score.getScoreValue() != null && score.getLevel() != null)
+                .sorted(Comparator.comparing(CompetencyScore::getScoreValue)
+                        .thenComparing(score -> score.getCompetency().getCompetencyId()))
+                .toList();
+        if (scored.isEmpty()) {
+            return;
+        }
+
+        // Prioritize improvement and developing competencies; if all are strengths, build a full enrichment sequence.
+        List<CompetencyScore> prioritized = scored.stream()
+                .filter(score -> score.getLevel() == CompetencyLevel.IMPROVEMENT
+                        || score.getLevel() == CompetencyLevel.DEVELOPING)
+                .toList();
+        List<CompetencyScore> targetCompetencies = prioritized.isEmpty() ? scored : prioritized;
+
+        Map<Long, LearningModule> orderedModules = new LinkedHashMap<>();
+        for (CompetencyScore score : targetCompetencies) {
+            List<CompetencyModule> mappings = competencyModuleRepository
+                    .findByCompetencyCompetencyIdOrderByDisplayOrderAscModuleIdAsc(
+                            score.getCompetency().getCompetencyId());
+            for (CompetencyModule mapping : mappings) {
+                orderedModules.putIfAbsent(mapping.getModule().getId(), mapping.getModule());
+            }
+        }
+        if (orderedModules.isEmpty()) {
+            return;
+        }
+
+        LearningPathway pathway = new LearningPathway();
+        pathway.setUser(teacher);
+        pathway.setResult(result);
+        pathway = learningPathwayRepository.save(pathway);
+
+        int sequence = 1;
+        List<PathwayModule> assigned = new ArrayList<>();
+        for (LearningModule module : orderedModules.values()) {
+            PathwayModule row = new PathwayModule();
+            row.setPathway(pathway);
+            row.setModule(module);
+            row.setSequenceNumber(sequence++);
+            assigned.add(row);
+        }
+        pathwayModuleRepository.saveAll(assigned);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TeacherDiagnosticHistoryItem> getMyResults(Integer currentUserId) {
+        requireTeacher(currentUserId);
+        Map<Integer, TeacherDiagnosticHistoryItem> latestByAssessment = new LinkedHashMap<>();
+        for (DiagnosticResult result : resultRepository.findByAttempt_User_UserIdOrderByResultIdDesc(currentUserId)) {
+            AssessmentAttempt attempt = result.getAttempt();
+            if (attempt == null || attempt.getAssessment() == null) continue;
+            Integer assessmentId = attempt.getAssessment().getAssessmentId();
+            latestByAssessment.putIfAbsent(assessmentId, new TeacherDiagnosticHistoryItem(
+                    result.getResultId(),
+                    attempt.getAttemptId(),
+                    assessmentId,
+                    attempt.getAssessment().getTitle(),
+                    result.getTotalScore(),
+                    result.getEvaluationStatus() == null ? EvaluationStatus.NOT_EVALUATED : result.getEvaluationStatus()));
+        }
+        return List.copyOf(latestByAssessment.values());
     }
 
     @Transactional(readOnly = true)

@@ -162,7 +162,10 @@
 }
 
 .pathway-empty {
-  padding: 28px 24px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 24px;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -175,8 +178,18 @@
 }
 
 .pathway-empty p {
-  margin-top: 8px;
+  max-width: 46ch;
   color: var(--ink-muted);
+}
+
+.pathway-empty-cta {
+  margin-top: 8px;
+}
+
+.pathway-back-link {
+  justify-self: start;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .pathway-complete {

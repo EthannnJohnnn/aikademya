@@ -96,32 +96,24 @@ class TeacherProgressIntegrationTest {
         mvc.perform(get("/api/module-progress/mine").session(session)).andExpect(status().isForbidden());
     }
 
-    @Test void repeatedModuleCompletionPersistsAcrossRefreshAndNewLoginWithoutDoubleCounting() throws Exception {
+    @Test void teachersCannotForgeModuleProgressDirectlyViaLegacyCrud() throws Exception {
         var module = module("Saved module");
         var row = record(teacher, module, ProgressStatus.NOT_STARTED);
         var session = login(teacher);
         String body = "{\"userId\":" + teacher.getUserId() + ",\"moduleId\":" + module.getId() + ",\"status\":\"COMPLETED\"}";
-        String updatedAt = null;
-        for (int i = 0; i < 2; i++) {
-            mvc.perform(put("/api/module-progress/" + row.getProgressId()).session(session).with(csrf())
-                .contentType("application/json").content(body)).andExpect(status().isOk()).andReturn();
-            // Compare persisted timestamps; H2 rounds the initial Instant to microseconds.
-            String actual = progress.findById(row.getProgressId()).orElseThrow().getUpdatedAt().toString();
-            if (updatedAt != null) assertEquals(updatedAt, actual);
-            updatedAt = actual;
-        }
+        mvc.perform(post("/api/module-progress").session(session).with(csrf())
+            .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/module-progress/" + row.getProgressId()).session(session).with(csrf())
+            .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/module-progress/" + row.getProgressId()).session(session).with(csrf()))
+            .andExpect(status().isForbidden());
         for (var activeSession : new MockHttpSession[]{session, login(teacher)}) {
             mvc.perform(get("/api/module-progress/mine").session(activeSession)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.modules.length()").value(1))
-                .andExpect(jsonPath("$.modules[0].status").value("COMPLETED"));
+                .andExpect(jsonPath("$.modules[0].status").value("NOT_STARTED"));
         }
         var outsider = login(other);
         mvc.perform(get("/api/module-progress/" + row.getProgressId()).session(outsider)).andExpect(status().isNotFound());
-        mvc.perform(put("/api/module-progress/" + row.getProgressId()).session(outsider).with(csrf())
-            .contentType("application/json").content(body)).andExpect(status().isForbidden());
-        String spoofed = body.replace("\"userId\":" + teacher.getUserId(), "\"userId\":" + other.getUserId());
-        mvc.perform(put("/api/module-progress/" + row.getProgressId()).session(outsider).with(csrf())
-            .contentType("application/json").content(spoofed)).andExpect(status().isNotFound());
     }
 
     @Test void credentialedBrowserReadsSupportOnlyConfiguredOrigins() throws Exception {

@@ -167,4 +167,54 @@ class AccountIntegrationTest {
         update(login("administrator@example.com"), "{\"email\":\"admin-updated@example.com\"}")
             .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
     }
+
+    @Test void updatesFullNameReturnsSchoolAndDivisionAndChangesPasswordSecurely() throws Exception {
+        var session = login("teacher@example.com");
+        // Profile read includes schoolName and divisionName.
+        mvc.perform(get("/api/account/me").session(session))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.schoolName").value("Account test school"))
+            .andExpect(jsonPath("$.divisionName").value("Account test division"));
+
+        // Save fullName along with email, and verify email-only updates preserve fullName.
+        update(session, "{\"email\":\"teacher@example.com\",\"fullName\":\"  Maria   Santos  \"}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fullName").value("Maria Santos"));
+        update(session, "{\"email\":\"teacher@example.com\"}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fullName").value("Maria Santos"));
+
+        // Wrong current password -> 422; same new password -> 409; short password -> 400.
+        Token csrf = token(session);
+        mvc.perform(patch("/api/account/me/password").session(session)
+            .header("X-CSRF-TOKEN", csrf.value()).contentType("application/json")
+            .content("{\"currentPassword\":\"wrong-pass\",\"newPassword\":\"new-strong-pass\"}"))
+            .andExpect(status().is(422));
+        mvc.perform(patch("/api/account/me/password").session(session)
+            .header("X-CSRF-TOKEN", csrf.value()).contentType("application/json")
+            .content("{\"currentPassword\":\"account-test-only\",\"newPassword\":\"account-test-only\"}"))
+            .andExpect(status().isConflict());
+        mvc.perform(patch("/api/account/me/password").session(session)
+            .header("X-CSRF-TOKEN", csrf.value()).contentType("application/json")
+            .content("{\"currentPassword\":\"account-test-only\",\"newPassword\":\"short\"}"))
+            .andExpect(status().isBadRequest());
+
+        // Valid password change -> 204, and login now works with the new password (and rejects the old one).
+        mvc.perform(patch("/api/account/me/password").session(session)
+            .header("X-CSRF-TOKEN", csrf.value()).contentType("application/json")
+            .content("{\"currentPassword\":\"account-test-only\",\"newPassword\":\"new-strong-pass\"}"))
+            .andExpect(status().isNoContent());
+
+        Token anonOld = token(null);
+        mvc.perform(post("/api/auth/login").session(anonOld.session())
+            .header("X-CSRF-TOKEN", anonOld.value()).contentType("application/json")
+            .content("{\"email\":\"teacher@example.com\",\"password\":\"account-test-only\"}"))
+            .andExpect(status().isUnauthorized());
+
+        Token anonNew = token(null);
+        mvc.perform(post("/api/auth/login").session(anonNew.session())
+            .header("X-CSRF-TOKEN", anonNew.value()).contentType("application/json")
+            .content("{\"email\":\"teacher@example.com\",\"password\":\"new-strong-pass\"}"))
+            .andExpect(status().isNoContent());
+    }
 }

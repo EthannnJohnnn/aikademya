@@ -51,6 +51,9 @@ class LessonProgressIntegrationTest {
     @Autowired ModuleProgressRepository progress;
     @Autowired DivisionRepository divisions;
     @Autowired SchoolRepository schools;
+    @Autowired AssessmentRepository assessments;
+    @Autowired AssessmentAttemptRepository attempts;
+    @Autowired DiagnosticResultRepository diagnosticResults;
     @Autowired PasswordEncoder passwords;
     @Autowired LessonProgressReconciliation reconciliation;
     @MockitoSpyBean LessonProgressService aggregation;
@@ -248,6 +251,17 @@ class LessonProgressIntegrationTest {
         return options.findByScenarioIdInOrderByOptionOrderAscIdAsc(List.of(scenario.getId())).getFirst();
     }
 
+    ScenarioOption recommendedOption(Scenario scenario) {
+        return options.findByScenarioIdInOrderByOptionOrderAscIdAsc(List.of(scenario.getId())).getLast();
+    }
+
+    void recordDiagnostic(User u) {
+        var a = new Assessment(); a.setTitle("Progress Diagnostic"); assessments.save(a);
+        var attempt = new AssessmentAttempt(); attempt.setUser(u); attempt.setAssessment(a); attempts.save(attempt);
+        var result = new DiagnosticResult(); result.setAttempt(attempt); result.setEvaluationStatus(EvaluationStatus.COMPLETE);
+        diagnosticResults.save(result);
+    }
+
     String responsePath(Scenario scenario) {
         return "/api/modules/" + module.getId() + "/lessons/" + scenario.getLesson().getId()
             + "/scenarios/" + scenario.getId() + "/response";
@@ -259,7 +273,13 @@ class LessonProgressIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(false));
     }
 
-    @Test void allLessonsAndAnyScenarioAnswersAreRequiredAndSurviveRelogin() throws Exception {
+    void answerRecommended(Scenario scenario) throws Exception {
+        mvc.perform(put(responsePath(scenario)).with(as(teacher)).with(csrf().asHeader())
+            .contentType("application/json").content("{\"optionId\":" + recommendedOption(scenario).getId() + "}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(true));
+    }
+
+    @Test void allLessonsAndRecommendedScenarioAnswersAreRequiredAndSurviveRelogin() throws Exception {
         var lesson = lesson("Read");
         var first = scenario(lesson, true); var last = scenario(lesson, true);
         scenario(lesson, false); // No published choices: excluded, not an impossible requirement.
@@ -267,16 +287,21 @@ class LessonProgressIntegrationTest {
         var school = new School(); school.setSchoolName("Scenario school"); school.setDivision(division); schools.save(school);
         teacher.setSchool(school); users.save(teacher);
         var admin = account("Administrator"); admin.setSchool(school); users.save(admin);
-        complete(lesson);
-        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        recordDiagnostic(teacher);
+        // Lesson completion is locked until its interactive scenarios are passed with the recommended choice.
+        mvc.perform(put(completion(lesson)).with(as(teacher)).with(csrf().asHeader())).andExpect(status().isConflict());
         answer(first);
         assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        mvc.perform(put(completion(lesson)).with(as(teacher)).with(csrf().asHeader())).andExpect(status().isConflict());
+        answerRecommended(first);
         mvc.perform(get("/api/my-certificates").with(as(teacher)))
             .andExpect(jsonPath("$[0].eligible").value(false));
         var session = login(teacher);
         mvc.perform(put(responsePath(last)).session(session.session()).header("X-CSRF-TOKEN", session.token())
-            .contentType("application/json").content("{\"optionId\":" + firstOption(last).getId() + "}"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(false));
+            .contentType("application/json").content("{\"optionId\":" + recommendedOption(last).getId() + "}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.recommended").value(true));
+        mvc.perform(put(completion(lesson)).session(session.session()).header("X-CSRF-TOKEN", session.token()))
+            .andExpect(status().isNoContent());
         mvc.perform(post("/api/auth/logout").session(session.session()).header("X-CSRF-TOKEN", session.token()))
             .andExpect(status().isNoContent());
         mvc.perform(get("/api/module-progress/mine").session(login(teacher).session()))
@@ -310,20 +335,23 @@ class LessonProgressIntegrationTest {
     }
 
     @Test void concurrentLastLessonAndScenarioReachCompletedWithoutLostUpdate() throws Exception {
-        var lesson = lesson("Read"); var scenario = scenario(lesson, true);
+        var lesson1 = lesson("Read first");
+        var lesson2 = lesson("Read second");
+        var scenario = scenario(lesson2, true);
         var barrier = new CyclicBarrier(2);
         try (var workers = Executors.newFixedThreadPool(2)) {
-            Callable<Void> lessonRequest = () -> { barrier.await(5, TimeUnit.SECONDS); complete(lesson); return null; };
-            Callable<Void> scenarioRequest = () -> { barrier.await(5, TimeUnit.SECONDS); answer(scenario); return null; };
+            Callable<Void> lessonRequest = () -> { barrier.await(5, TimeUnit.SECONDS); complete(lesson1); return null; };
+            Callable<Void> scenarioRequest = () -> { barrier.await(5, TimeUnit.SECONDS); answerRecommended(scenario); return null; };
             for (var result : workers.invokeAll(List.of(lessonRequest, scenarioRequest), 20, TimeUnit.SECONDS)) result.get();
         }
+        complete(lesson2);
         assertEquals(1, rows().size());
         assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
     }
 
-    @Test void oldScenarioOnlyResponsesAreReconciledAndIncompleteModulesWaitForAnswers() throws Exception {
+    @Test void oldScenarioOnlyResponsesAreReconciledAndIncompleteModulesWaitForRecommendedAnswers() throws Exception {
         var lesson = lesson("Read"); var scenario = scenario(lesson, true);
-        responses.save(new ScenarioResponse(teacher, scenario, firstOption(scenario), Instant.now()));
+        responses.save(new ScenarioResponse(teacher, scenario, recommendedOption(scenario), Instant.now()));
         reconciliation.run(new DefaultApplicationArguments());
         assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
         completions.save(new LessonCompletion(teacher, lesson));
@@ -331,10 +359,13 @@ class LessonProgressIntegrationTest {
         reconciliation.run(new DefaultApplicationArguments());
         assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
         answer(unanswered);
+        assertEquals(ProgressStatus.IN_PROGRESS, rows().getFirst().getStatus());
+        answerRecommended(unanswered);
         assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
     }
 
     @Test void addingScenariosDoesNotRevokeHistoricalCompletionOrIssuedCertificate() throws Exception {
+        recordDiagnostic(teacher);
         var lesson = lesson("Read"); complete(lesson);
         var completedAt = rows().getFirst().getUpdatedAt();
         String award = mvc.perform(post("/api/my-certificates/modules/" + module.getId()).with(as(teacher))
@@ -344,7 +375,7 @@ class LessonProgressIntegrationTest {
         var scenario = scenario(lesson, true);
         aggregation.reconcile(teacher.getUserId(), module.getId());
         assertEquals(ProgressStatus.COMPLETED, rows().getFirst().getStatus());
-        answer(scenario);
+        answerRecommended(scenario);
         assertEquals(completedAt, rows().getFirst().getUpdatedAt());
         mvc.perform(get("/api/my-certificates/" + id + "/pdf").with(as(teacher)))
             .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));

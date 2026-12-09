@@ -331,4 +331,54 @@ class AdminContentIntegrationTest {
         mvc.perform(delete("/api/admin/content/competencies/" + comp1).with(as(admin)).with(csrf()))
             .andExpect(status().isNoContent());
     }
+
+    @Test void managesDiagnosticAssessmentsAndQuestionsWithAdminAuthorization() throws Exception {
+        // Non-admin teacher is rejected
+        mvc.perform(get("/api/admin/content/assessments").with(as(teacher)))
+            .andExpect(status().isForbidden());
+
+        int compId = ((Number) JsonPath.read(mvc.perform(post("/api/admin/content/competencies").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Diagnostic Prompting\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.competencyId")).intValue();
+
+        String createdAssessment = mvc.perform(post("/api/admin/content/assessments").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Term 1 AI Diagnostic\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.title").value("Term 1 AI Diagnostic"))
+            .andExpect(jsonPath("$.questionCount").value(0))
+            .andReturn().getResponse().getContentAsString();
+        int assessmentId = ((Number) JsonPath.read(createdAssessment, "$.id")).intValue();
+
+        // Duplicate diagnostic title returns 409
+        mvc.perform(post("/api/admin/content/assessments").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"term 1 ai diagnostic\"}"))
+            .andExpect(status().isConflict());
+
+        // Create scored diagnostic question
+        String createdQuestion = mvc.perform(post("/api/admin/content/questions").with(as(admin)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"assessmentId\":" + assessmentId + ",\"competencyId\":" + compId
+                    + ",\"questionType\":\"STANDARD\",\"prompt\":\"How should you review AI-generated quiz items?\","
+                    + "\"choices\":[\"Use directly\",\"Review for accuracy\"],\"choicePoints\":[0,3]}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.choices[1].rubricPoints").value(3))
+            .andReturn().getResponse().getContentAsString();
+        int questionId = ((Number) JsonPath.read(createdQuestion, "$.id")).intValue();
+
+        // List questions and confirm assessment questionCount updates
+        mvc.perform(get("/api/admin/content/assessments/" + assessmentId + "/questions").with(as(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(questionId))
+            .andExpect(jsonPath("$[0].choices.length()").value(2));
+
+        // Cannot delete assessment while questions exist
+        mvc.perform(delete("/api/admin/content/assessments/" + assessmentId).with(as(admin)).with(csrf()))
+            .andExpect(status().isConflict());
+
+        // Delete question then assessment cleanly
+        mvc.perform(delete("/api/admin/content/questions/" + questionId).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/content/assessments/" + assessmentId).with(as(admin)).with(csrf()))
+            .andExpect(status().isNoContent());
+    }
 }

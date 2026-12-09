@@ -34,15 +34,20 @@ public class ModuleProgressService {
         return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ModuleProgress not found"));
     }
 
-    private void requireOwnTeacher(Integer userId, Authentication authentication) {
-        User current = access.currentUser(authentication);
-        if (!current.getUserId().equals(userId) || !access.hasRole(current, "Teacher")) {
+    private User requireSchoolAdminForTeacher(Integer userId, Authentication authentication) {
+        User admin = access.administrator(authentication);
+        User target = users.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        boolean sameSchoolTeacher = target.getSchool() != null
+            && admin.getSchool().getSchoolId().equals(target.getSchool().getSchoolId())
+            && access.hasRole(target, "Teacher");
+        if (!sameSchoolTeacher) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        return target;
     }
 
-    private void apply(ModuleProgress row, ModuleProgressRequest request) {
-        User user = users.findById(request.userId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    private void apply(ModuleProgress row, ModuleProgressRequest request, User user) {
         LearningModule module = modules.findById(request.moduleId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning module not found"));
         boolean differentModule = row.getModule() == null || !row.getModule().getId().equals(module.getId());
         ProgressStatus next = request.status() != null ? request.status()
@@ -77,22 +82,22 @@ public class ModuleProgressService {
     }
 
     public ModuleProgressResponse create(ModuleProgressRequest request, Authentication authentication) {
-        requireOwnTeacher(request.userId(), authentication);
-        ModuleProgress row = new ModuleProgress(); apply(row, request);
+        User target = requireSchoolAdminForTeacher(request.userId(), authentication);
+        ModuleProgress row = new ModuleProgress(); apply(row, request, target);
         return toResponse(repository.save(row));
     }
 
     public ModuleProgressResponse update(Integer id, ModuleProgressRequest request, Authentication authentication) {
-        requireOwnTeacher(request.userId(), authentication);
+        User target = requireSchoolAdminForTeacher(request.userId(), authentication);
         ModuleProgress row = findEntity(id);
-        if (!row.getUser().getUserId().equals(request.userId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        apply(row, request);
+        if (!row.getUser().getUserId().equals(target.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        apply(row, request, target);
         return toResponse(repository.save(row));
     }
 
     public void delete(Integer id, Authentication authentication) {
         ModuleProgress row = findEntity(id);
-        requireOwnTeacher(row.getUser().getUserId(), authentication);
+        requireSchoolAdminForTeacher(row.getUser().getUserId(), authentication);
         repository.delete(row);
     }
 }

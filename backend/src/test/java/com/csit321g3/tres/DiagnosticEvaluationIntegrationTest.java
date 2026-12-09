@@ -301,6 +301,64 @@ class DiagnosticEvaluationIntegrationTest {
                 results.findByAttempt_AttemptId(attemptId).stream().count());
     }
 
+    @Test
+    void enforcesOneCompletedAttemptPerAssessmentReusesUnsubmittedAndListsTeacherHistory() throws Exception {
+        User teacher = createUser("single-attempt@example.com");
+        User administrator = createUser("single-attempt-admin@example.com", "Administrator");
+        Assessment firstAssessment = new Assessment();
+        firstAssessment.setTitle("Baseline Diagnostic");
+        firstAssessment = assessments.save(firstAssessment);
+        Assessment secondAssessment = new Assessment();
+        secondAssessment.setTitle("Post-Training Diagnostic");
+        secondAssessment = assessments.save(secondAssessment);
+        Competency comp = createCompetency("Prompting Mastery");
+        Question q1 = addQuestion(firstAssessment, comp, "Baseline item", QuestionType.STANDARD,
+                List.of(BigDecimal.ONE, BigDecimal.valueOf(5)));
+
+        // Calling POST /api/assessment-attempts repeatedly before submitting reuses the same attempt (no orphan bloat).
+        String payload1 = "{\"userId\":" + teacher.getUserId() + ",\"assessmentId\":" + firstAssessment.getAssessmentId() + "}";
+        String attemptBody1 = mvc.perform(post("/api/assessment-attempts")
+                        .contentType(MediaType.APPLICATION_JSON).content(payload1))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String attemptBody2 = mvc.perform(post("/api/assessment-attempts")
+                        .contentType(MediaType.APPLICATION_JSON).content(payload1))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        int attemptId1 = ((Number) JsonPath.read(attemptBody1, "$.attemptId")).intValue();
+        int attemptId2 = ((Number) JsonPath.read(attemptBody2, "$.attemptId")).intValue();
+        org.junit.jupiter.api.Assertions.assertEquals(attemptId1, attemptId2);
+
+        // Submit and evaluate the first assessment.
+        AssessmentAttempt attempt = attempts.findById(attemptId1).orElseThrow();
+        answer(attempt, q1, 1);
+        Session teacherSession = login(teacher.getEmail());
+        String resultBody = mvc.perform(post("/api/assessment-attempts/" + attemptId1 + "/diagnostic-result")
+                        .session(teacherSession.session()).header("X-CSRF-TOKEN", teacherSession.csrf()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int resultId = ((Number) JsonPath.read(resultBody, "$.resultId")).intValue();
+
+        // Retaking the SAME assessment is blocked with 409 Conflict, while a DIFFERENT assessment is allowed.
+        mvc.perform(post("/api/assessment-attempts")
+                        .contentType(MediaType.APPLICATION_JSON).content(payload1))
+                .andExpect(status().isConflict());
+        String payload2 = "{\"userId\":" + teacher.getUserId() + ",\"assessmentId\":" + secondAssessment.getAssessmentId() + "}";
+        mvc.perform(post("/api/assessment-attempts")
+                        .contentType(MediaType.APPLICATION_JSON).content(payload2))
+                .andExpect(status().isCreated());
+
+        // GET /api/diagnostic-results/mine lists completed assessments for this teacher and enforces Teacher role.
+        mvc.perform(get("/api/diagnostic-results/mine").session(teacherSession.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].resultId").value(resultId))
+                .andExpect(jsonPath("$[0].assessmentId").value(firstAssessment.getAssessmentId()))
+                .andExpect(jsonPath("$[0].assessmentTitle").value("Baseline Diagnostic"))
+                .andExpect(jsonPath("$[0].overallScore").value(100.0));
+        mvc.perform(get("/api/diagnostic-results/mine").session(login(administrator.getEmail()).session()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/diagnostic-results/mine"))
+                .andExpect(status().isUnauthorized());
+    }
+
     private Competency createCompetency(String name) {
         Competency competency = new Competency();
         competency.setName(name);

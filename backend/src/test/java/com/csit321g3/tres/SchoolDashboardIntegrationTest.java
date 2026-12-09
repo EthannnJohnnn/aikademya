@@ -165,32 +165,40 @@ class SchoolDashboardIntegrationTest {
             .andExpect(jsonPath("$.length()").value(1));
     }
 
-    @Test void persistedProgressUpdatesFlowIntoDashboardAndMutationsRequireOwnershipAndCsrf() throws Exception {
+    @Test void persistedProgressUpdatesFlowIntoDashboardAndMutationsRequireSchoolAdminAndCsrf() throws Exception {
         var module = module("Linked module");
-        var session = login(teacher);
+        var teacherSession = login(teacher);
+        var adminSession = login(administrator);
         String body = "{\"userId\":" + teacher.getUserId() + ",\"moduleId\":" + module.getId() + "}";
-        mvc.perform(post("/api/module-progress").session(session).contentType("application/json").content(body))
+        // Teachers cannot manually forge module progress writes; CSRF is also required.
+        mvc.perform(post("/api/module-progress").session(teacherSession).with(csrf())
+            .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/module-progress").session(adminSession).contentType("application/json").content(body))
             .andExpect(status().isForbidden());
-        var created = mvc.perform(post("/api/module-progress").session(session).with(csrf())
+        var created = mvc.perform(post("/api/module-progress").session(adminSession).with(csrf())
             .contentType("application/json").content(body)).andExpect(status().isCreated())
             .andExpect(jsonPath("$.status").value("NOT_STARTED")).andReturn();
         int id = JsonPath.read(created.getResponse().getContentAsString(), "$.progressId");
         String completed = body.substring(0, body.length() - 1) + ",\"status\":\"COMPLETED\"}";
-        mvc.perform(put("/api/module-progress/" + id).session(session).with(csrf())
+        mvc.perform(put("/api/module-progress/" + id).session(teacherSession).with(csrf())
+            .contentType("application/json").content(completed)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/module-progress/" + id).session(adminSession).with(csrf())
             .contentType("application/json").content(completed)).andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("COMPLETED")).andExpect(jsonPath("$.updatedAt").isString());
         // Older clients omitting status must preserve the persisted state on the same link.
-        mvc.perform(put("/api/module-progress/" + id).session(session).with(csrf())
+        mvc.perform(put("/api/module-progress/" + id).session(adminSession).with(csrf())
             .contentType("application/json").content(body)).andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("COMPLETED"));
-        mvc.perform(get("/api/school-dashboard").session(login(administrator))).andExpect(status().isOk())
+        mvc.perform(get("/api/school-dashboard").session(adminSession)).andExpect(status().isOk())
             .andExpect(jsonPath("$.teachers[0].completed").value(1));
-        mvc.perform(put("/api/module-progress/" + id).session(session).with(csrf())
+        mvc.perform(put("/api/module-progress/" + id).session(adminSession).with(csrf())
             .contentType("application/json").content(completed.replace("COMPLETED", "FAKE"))).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/module-progress").session(login(outsider)).with(csrf())
-            .contentType("application/json").content(completed)).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/module-progress/" + id).session(login(administrator)).with(csrf())).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/module-progress/" + id).session(session).with(csrf())).andExpect(status().isNoContent());
+        // Admin cannot mutate a teacher in another school.
+        String outsiderBody = "{\"userId\":" + outsider.getUserId() + ",\"moduleId\":" + module.getId() + ",\"status\":\"COMPLETED\"}";
+        mvc.perform(post("/api/module-progress").session(adminSession).with(csrf())
+            .contentType("application/json").content(outsiderBody)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/module-progress/" + id).session(teacherSession).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/module-progress/" + id).session(adminSession).with(csrf())).andExpect(status().isNoContent());
     }
 
     @Test void legacyIdentityCrudCannotRewriteSchoolOrGrantAdministratorAccess() throws Exception {

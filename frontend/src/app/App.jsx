@@ -59,6 +59,7 @@ export default function App() {
             <Route path="/recommended-modules/:resultId" element={<RecommendedModulesPage />} />
             <Route path="/diagnostic" element={<DiagnosticQuestionnairePage />} />
             <Route path="/diagnostic/results/:resultId" element={<DiagnosticResultsPage />} />
+            <Route path="/pathway" element={<PersonalizedPathwayPage />} />
             <Route path="/pathway/:resultId" element={<PersonalizedPathwayPage />} />
           </Route>
           <Route element={<RoleRoute roles={[ADMINISTRATOR]} />}>
