@@ -42,6 +42,7 @@ test("reader shows lesson outline, completion progress, status pills and all-com
   const allDone = render({ lessons: lessons.map(item => ({ ...item, completed: true })), index: 1 });
   assert.match(allDone, /2 of 2 completed \(100%\)/);
   assert.match(allDone, /All lessons in this module are marked complete\./);
+  assert.match(allDone, /submit an answer to each interactive scenario/);
   assert.match(allDone, /Saved to your lesson progress\./);
   assert.doesNotMatch(allDone, /Resume:/);
 });

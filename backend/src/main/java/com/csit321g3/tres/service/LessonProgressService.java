@@ -18,17 +18,19 @@ public class LessonProgressService {
     private final LearningModuleRepository modules;
     private final LessonRepository lessons;
     private final ModuleProgressRepository progress;
+    private final ScenarioRepository scenarios;
 
     public LessonProgressService(UserRepository users, LearningModuleRepository modules,
-            LessonRepository lessons, ModuleProgressRepository progress) {
+            LessonRepository lessons, ModuleProgressRepository progress, ScenarioRepository scenarios) {
         this.users = users;
         this.modules = modules;
         this.lessons = lessons;
         this.progress = progress;
+        this.scenarios = scenarios;
     }
 
-    // Lock before the lesson row. This also serializes different lessons completed
-    // concurrently by one teacher, including the first progress-row creation.
+    // Lock before a lesson/scenario row so all activity writes for one teacher
+    // serialize, including first progress-row creation and the final transition.
     @Transactional(propagation = Propagation.MANDATORY)
     public User lockTeacher(Integer userId) {
         return users.lockForProgressUpdate(userId)
@@ -44,8 +46,11 @@ public class LessonProgressService {
         if (current == ProgressStatus.COMPLETED) return;
 
         var required = lessons.findForViewer(module.getId(), teacher.getUserId());
-        if (required.isEmpty() || required.stream().noneMatch(lesson -> lesson.completed())) return;
-        boolean finished = required.stream().allMatch(lesson -> lesson.completed()
+        if (required.isEmpty()) return;
+        long scenarioCount = scenarios.countInteractiveByModule(module.getId());
+        long unanswered = scenarios.countUnansweredInteractiveByModule(module.getId(), teacher.getUserId());
+        if (required.stream().noneMatch(lesson -> lesson.completed()) && scenarioCount == unanswered) return;
+        boolean finished = unanswered == 0 && required.stream().allMatch(lesson -> lesson.completed()
             && (StringUtils.hasText(lesson.contentText()) || StringUtils.hasText(lesson.imageUrl())));
         var next = finished ? ProgressStatus.COMPLETED : ProgressStatus.IN_PROGRESS;
         if (next.ordinal() <= current.ordinal()) return;

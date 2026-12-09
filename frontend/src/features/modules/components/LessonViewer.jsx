@@ -78,6 +78,10 @@ export function LessonReader({ lessons, index, moduleId, onNavigate, onComplete,
           max={lessons.length}
           aria-labelledby={progressLabelId}
         />
+        <p className="lesson-completion-note">
+          To complete this module, mark all lessons complete and submit an answer to each interactive scenario.
+          Any answer counts; use the feedback to learn.
+        </p>
         {allCompleted && (
           <p className="message message-success lesson-all-complete" role="status">
             All lessons in this module are marked complete.

@@ -14,6 +14,20 @@ public interface ScenarioRepository extends JpaRepository<Scenario, Long> {
     long countByLessonId(Long lessonId);
 
     @Query("""
+        select count(s) from Scenario s where s.lesson.module.id = :moduleId
+        and exists (select o.id from ScenarioOption o where o.scenario = s)
+        """)
+    long countInteractiveByModule(Long moduleId);
+
+    @Query("""
+        select count(s) from Scenario s where s.lesson.module.id = :moduleId
+        and exists (select o.id from ScenarioOption o where o.scenario = s)
+        and not exists (select r.id from ScenarioResponse r where r.scenario = s
+            and r.teacher.userId = :teacherId and r.selectedOption.scenario = s)
+        """)
+    long countUnansweredInteractiveByModule(Long moduleId, Integer teacherId);
+
+    @Query("""
         select s from Scenario s
         where s.lesson.id = :lessonId
         order by s.scenarioOrder asc nulls last, s.id asc

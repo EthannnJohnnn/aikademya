@@ -98,7 +98,9 @@ The security filter chain covers authentication, school reporting, module progre
 [certificate issuance and downloads](../docs/prog-02-contract.md).
 Marking lessons complete now advances the persisted module status. The teacher
 and school dashboards show the change when loaded or refreshed. All current
-lessons are required; scenario completion is deferred. See the
+lessons and an answer to every interactive scenario are required. Any valid
+answer counts; scenarios without choices are excluded. Existing completed modules
+and issued certificates remain completed. See the
 [PROG-01 integration contract](../docs/prog-01-contract.md).
 Legacy `/api/certificates/**` CRUD remains blocked.
 Unscoped user/user-role/role/school management CRUD routes are blocked; registration

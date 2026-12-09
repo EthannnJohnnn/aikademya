@@ -6,9 +6,10 @@ ClickUp: https://app.clickup.com/t/1300440000010246/14yqt4488rc
 
 On 7 December 2026 Ethan approved finishing the dashboard using ADMIN-01's
 recorded module statuses and recording automatic lesson/activity completion as
-a follow-up. On 8 December he approved the lesson integration below. Scenario
-completion remains deferred; use `Refs #33` until the issue's remaining criteria
-are completed or explicitly moved into an agreed follow-up.
+a follow-up. On 8 December he approved lesson integration, then confirmed that
+all interactive scenarios also require any valid submitted answer. The combined
+implementation below completes the agreed development scope; review, merge and
+verification of the merged application are still required before closing #33.
 
 ## Read contract
 
@@ -60,10 +61,13 @@ Existing POST can still create duplicate module links; display deduplication is
 not an activity-level idempotency mechanism. Do not treat a repeated module PUT
 test as proof of lesson/activity completion integration.
 
-## Approved lesson integration
+## Approved lesson and scenario integration
 
 Reuse MOD-02's session- and CSRF-protected
 `PUT /api/modules/{moduleId}/lessons/{lessonId}/completion` (204, no response body).
+Scenario submission reuses MOD-03's
+`PUT /api/modules/{moduleId}/lessons/{lessonId}/scenarios/{scenarioId}/response`
+with `{ "optionId": 101 }` and its existing 200 feedback response.
 No new client payload, endpoint or schema is required. The backend resolves the
 teacher from the session and validates the lesson's module and current Teacher role.
 
@@ -71,20 +75,29 @@ teacher from the session and validates the lesson's module and current Teacher r
   a title-only lesson cannot receive its first completion mark (409).
 - Opening or reading a lesson writes nothing. The first saved completion creates
   a missing module-progress record. With lessons remaining it becomes IN_PROGRESS;
-  all lessons completed with content makes it COMPLETED, including a single-lesson
-  module. An empty module never auto-completes.
-- Persist the lesson mark and aggregate status in one transaction. Lock the teacher
-  before the lesson so simultaneous marks on different lessons cannot create
+  all lessons completed with content AND all interactive scenarios answered makes
+  it COMPLETED. Modules with no interactive scenarios still complete from lessons
+  alone. An empty module never auto-completes.
+- A scenario is interactive when it has published options in `scenario_options`.
+  Scenarios without options are excluded. Any selected option belonging to the
+  scenario counts, including a non-recommended answer; feedback teaches rather
+  than imposing a pass score. This does not affect diagnostic assessment scoring.
+- A first scenario answer also creates missing module progress as IN_PROGRESS
+  while lessons/scenarios remain. It does not mark the parent lesson complete.
+- Persist each lesson mark or scenario response and aggregate status in one transaction. Lock the teacher
+  before the lesson/scenario so simultaneous activities cannot create
   duplicate progress rows or miss the final transition. Retries return 204 without
-  duplicate marks; an unchanged aggregate preserves its timestamp.
+  duplicate marks; an unchanged aggregate preserves its timestamp. Repeating the
+  same scenario option preserves its response timestamp too; choosing a different
+  option updates the existing response and feedback without counting it twice.
 - Preserve existing COMPLETED statuses, including manual and historical records.
   Adding, editing, moving or removing content does not revoke recorded completion.
   This is self-reported learning completion, not an assessment of mastery.
 - Keep historical duplicate progress IDs. Read the highest recorded status and,
   when advancing, update the lowest-ID row. Existing dashboard deduplication remains
   unchanged. This does not make the separate legacy POST deduplicate its writes.
-- On application startup, reconcile existing lesson marks in batches of 100
-  teacher/module pairs. Each pair uses its own transaction and the same teacher
+- On application startup, reconcile existing lesson marks and scenario responses
+  in batches of 100 teacher/module pairs from each source. Each pair uses its own transaction and the same teacher
   lock. Repeated startup runs preserve unchanged statuses and timestamps.
 - Dashboards show the saved status on their next load/refresh. Content-authoring
   changes alone do not recalculate incomplete progress immediately; the next
@@ -96,18 +109,19 @@ and does not invent missing individual lesson marks from a manual COMPLETED row.
 No certificate issuance rules are changed: the certificate feature consumes the
 same recorded COMPLETED status and retains its existing issued snapshots.
 
-## Remaining coordination
+## Review and handoff
 
-Scenarios are excluded from required lesson aggregation for this delivery. Ethan
-and Cayl still need to agree on MOD-03 (#28)'s qualifying completion/submission
-rule before wiring it into module progress. Do not infer a pass score or mark
-scenario responses complete from viewing. Christian's diagnostic scoring and
-PATH-01 recommendations remain separate.
+The agreed scenario completion rule is implemented; there is no remaining scenario
+aggregation dependency in this scope. Ask Cayl to review the shared MOD-03 connection.
+Christian's diagnostic scoring and PATH-01 recommendations remain separate.
+Content-authoring changes retain their existing behavior: replacing scenario
+options deletes prior responses, but does not revoke a recorded COMPLETED module
+or an issued certificate. Incomplete modules need answers to the replacement options.
 
-See [integration evidence and handoff](prog-01-integration-review.md). Ask Cayl
-to review the lesson connection; formal reviewer assignment remains with the team.
+See [scenario integration evidence](prog-01-scenario-integration-review.md) and
+the [earlier lesson-only handoff](prog-01-integration-review.md).
 
-This integration touches LessonViewerService, UserRepository,
-ModuleProgressRepository and LessonCompletionRepository, adds the aggregation
-service/startup reconciler, and updates tests and contracts. Existing app routes,
-security policy, registration/recovery and module/lesson UI are preserved.
+The scenario follow-up extends LessonProgressService, ScenarioActivityService,
+ScenarioRepository, ScenarioResponseRepository and startup reconciliation. The
+lesson viewer explains the combined completion rule. Existing endpoints, app
+routes, security policy and registration/recovery are preserved.

@@ -56,8 +56,10 @@ processes pre-existing lesson marks, preserving historical progress IDs and usin
 the highest recorded duplicate status. This remains self-reported completion.
 
 The existing viewer API and payloads are unchanged. The teacher and school
-dashboards read the updated status on load/refresh. Scenario completion and
-scoring are excluded until MOD-03's qualifying rule is agreed. See the
+dashboards read the updated status on load/refresh. Ethan subsequently approved
+requiring an answer to every interactive scenario as well as all lessons. Any
+valid answer counts; scenarios without options are excluded. The lesson viewer
+explains this rule, and both activity types update progress atomically. See the
 [PROG-01 contract](prog-01-contract.md) for exact rules, legacy CRUD compatibility,
 content-edit behavior and [integration evidence](prog-01-integration-review.md).
 The shared lesson connection is ready for peer review; issue closure remains a
