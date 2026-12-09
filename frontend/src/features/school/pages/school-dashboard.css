@@ -14,9 +14,10 @@
 }
 
 .school-heading h1 {
-  font-size: clamp(26px, 3.6vw, 34px);
-  letter-spacing: -0.035em;
-  margin: 8px 0 6px;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 6px 0 4px;
   line-height: 1.2;
 }
 
@@ -24,7 +25,7 @@
   color: var(--school-muted);
   margin: 0;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .school-identity {
@@ -33,7 +34,7 @@
   gap: 12px;
   max-width: 300px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-xs);
@@ -42,6 +43,7 @@
 .school-identity strong {
   display: block;
   font-size: 13px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -56,76 +58,79 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   background: var(--brand-soft);
   color: var(--school-blue);
-  border-radius: 12px;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 800;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .school-state {
-  padding: 60px 28px;
+  padding: 48px 24px;
   text-align: center;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .school-state-symbol {
   display: inline-grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   color: var(--school-blue);
   background: var(--brand-soft);
-  font-size: 26px;
-  border-radius: 16px;
+  font-size: 22px;
+  border-radius: var(--radius-md);
 }
 
 .school-state h2 {
-  font-size: 20px;
-  margin: 20px 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 16px 0 8px;
 }
 
 .school-state p {
   max-width: 480px;
   margin: 0 auto;
   font-size: 14px;
-  line-height: 1.75;
+  line-height: 1.65;
   color: var(--school-muted);
 }
 
 .school-state button {
-  margin-top: 22px;
-  padding-inline: 24px;
+  margin-top: 20px;
+  padding-inline: 20px;
 }
 
+/* Trenning Image 2 warm butter-amber review notice banner */
 .school-demo-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--warning-bg);
-  border: 1px solid var(--warning-border);
-  color: var(--warning-ink);
-  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-deep);
+  border-radius: var(--radius-md);
   padding: 12px 16px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   font-size: 12.5px;
   line-height: 1.5;
 }
 
 .school-demo-tag {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
+/* Trenning-inspired crisp tricolor KPI row */
 .school-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -137,58 +142,70 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 22px;
-  box-shadow: var(--shadow-card);
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
 }
 
 .school-metric > div {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--school-muted);
 }
 
 .school-metric .school-metric-index {
-  color: #94a3b8;
-  font-size: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.school-metric:nth-child(2) .school-metric-index {
+  background: var(--amber-soft);
+  color: var(--amber-deep);
+}
+
+.school-metric:nth-child(3) {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+}
+
+.school-metric:nth-child(3) .school-metric-index {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.school-metric:nth-child(4) .school-metric-index {
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
 }
 
 .school-metric > strong {
   display: block;
-  margin-top: 16px;
+  margin-top: 12px;
   font-family: var(--font-heading);
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   line-height: 1;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-.school-metric:nth-child(1) { border-top: 3px solid var(--kpi-blue); }
-.school-metric:nth-child(2) { border-top: 3px solid var(--kpi-amber); }
-.school-metric:nth-child(4) { border-top: 3px solid var(--kpi-green); }
-
-.school-metric:nth-child(3) {
-  background: linear-gradient(135deg, var(--brand), #2563eb);
-  border-color: var(--brand);
-  color: #ffffff;
-  box-shadow: var(--brand-shadow);
-}
-
-.school-metric:nth-child(3) > div,
-.school-metric:nth-child(3) .school-metric-index,
-.school-metric:nth-child(3) p {
-  color: #e1e8ff;
-}
-
 .school-metric p {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--school-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .school-content-grid {
@@ -203,22 +220,22 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 24px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-xs);
   min-width: 0;
 }
 
 .school-panel h2 {
   margin: 0;
-  font-size: 17px;
-  letter-spacing: -0.02em;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .school-panel-description,
 .school-panel-heading p {
   font-size: 12.5px;
   color: var(--school-muted);
-  margin: 6px 0 0;
-  line-height: 1.55;
+  margin: 4px 0 0;
+  line-height: 1.5;
 }
 
 .school-teachers {
@@ -230,33 +247,35 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 22px 24px;
+  gap: 12px;
+  padding: 20px 24px;
 }
 
 .school-count {
+  font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 700;
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .school-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   padding: 0 24px;
 }
 
 .school-filters label,
 .school-preview-controls label {
   display: grid;
-  gap: 6px;
-  font-size: 11.5px;
-  font-weight: 600;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--school-muted);
 }
 
@@ -268,12 +287,12 @@
 .school-filters select,
 .school-preview-controls select {
   width: 100%;
-  min-height: 40px;
+  min-height: 36px;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--school-ink);
   background: var(--surface);
 }
@@ -283,9 +302,11 @@
 }
 
 .school-result-count {
+  font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--school-muted);
-  margin: 14px 24px 10px;
+  margin: 12px 24px 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .school-table-scroll {
@@ -298,7 +319,7 @@
   min-width: 590px;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .school-table thead {
@@ -307,15 +328,14 @@
 
 .school-table th,
 .school-table td {
-  padding: 15px 12px;
+  padding: 13px 12px;
   border-bottom: 1px solid var(--border);
 }
 
 .school-table thead th {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-weight: 500;
 }
 
 .school-table th:first-child {
@@ -339,16 +359,16 @@
 
 .school-person strong {
   display: block;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   overflow-wrap: anywhere;
   max-width: 220px;
 }
 
 .school-person div > span {
   display: block;
-  margin-top: 3px;
-  font-size: 11px;
+  margin-top: 2px;
+  font-size: 11.5px;
   font-weight: 400;
   color: var(--school-muted);
 }
@@ -357,26 +377,30 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: #2596d9;
+  color: #ffffff;
+  font-family: var(--font-heading);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .school-progress-label {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   margin-bottom: 6px;
   color: var(--school-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .school-progress-label strong {
-  color: var(--brand);
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .school-table progress {
@@ -396,51 +420,53 @@
 }
 
 .school-table progress::-webkit-progress-value {
-  background: var(--brand);
+  background: var(--emerald);
   border-radius: var(--radius-pill);
 }
 
 .school-table progress::-moz-progress-bar {
-  background: var(--brand);
+  background: var(--emerald);
 }
 
 .school-status {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 500;
   border-radius: var(--radius-pill);
-  padding: 4px 10px;
+  padding: 2px 9px;
   white-space: nowrap;
 }
 
 .school-status.complete {
-  background: var(--success-bg);
-  color: var(--success-ink);
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
 }
 
 .school-status.active {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--amber-soft);
+  color: var(--amber-deep);
 }
 
 .school-status.waiting {
   background: var(--surface-muted);
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
 }
 
 .school-detail-button {
-  background: none;
-  border: 0;
-  padding: 8px 4px;
-  min-height: 36px;
-  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  min-height: 32px;
+  color: var(--ink);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .school-detail-button:hover {
-  text-decoration: underline;
+  background: var(--surface-subtle);
+  border-color: #98a2b3;
 }
 
 .school-detail-row {
@@ -448,40 +474,40 @@
 }
 
 .school-detail-row td {
-  padding: 18px 24px;
+  padding: 16px 24px;
 }
 
 .school-detail-row dl {
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
-  margin: 14px 0;
+  margin: 12px 0;
 }
 
 .school-detail-row dt {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--school-muted);
   margin-bottom: 4px;
 }
 
 .school-detail-row dd {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .school-detail-row p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--school-muted);
   margin: 0;
 }
 
 .school-no-results {
-  padding: 36px 24px;
+  padding: 32px 24px;
   text-align: center;
 }
 
 .school-no-results h3 {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .school-no-results p {
@@ -491,25 +517,26 @@
 
 .school-insights {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 
 .school-participation {
-  margin: 22px 0 18px;
+  margin: 20px 0 16px;
 }
 
 .school-participation > strong {
   font-family: var(--font-heading);
-  font-size: 42px;
+  font-size: 36px;
   line-height: 1;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
 }
 
 .school-participation > strong span {
-  font-size: 22px;
+  font-size: 18px;
   color: var(--ink-muted);
-  margin-left: 3px;
+  margin-left: 4px;
 }
 
 .school-participation p {
@@ -520,8 +547,8 @@
 
 .school-distribution {
   display: flex;
-  gap: 3px;
-  height: 10px;
+  gap: 2px;
+  height: 8px;
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
@@ -532,25 +559,25 @@
 
 .school-distribution .complete,
 .school-legend .complete {
-  background: var(--kpi-green);
+  background: var(--emerald);
 }
 
 .school-distribution .active,
 .school-legend .active {
-  background: var(--brand);
+  background: var(--amber);
 }
 
 .school-distribution .waiting,
 .school-legend .waiting {
-  background: #cbd5e1;
+  background: #d0d5dd;
 }
 
 .school-legend {
   list-style: none;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   display: grid;
-  gap: 14px;
+  gap: 12px;
   font-size: 12.5px;
 }
 
@@ -563,6 +590,7 @@
 
 .school-legend li {
   justify-content: space-between;
+  font-variant-numeric: tabular-nums;
 }
 
 .school-legend i {
@@ -575,46 +603,47 @@
   color: var(--school-muted);
 }
 
+/* Warm butter-amber Trenning encouragement card */
 .school-support {
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-border);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
   border-radius: var(--radius-lg);
-  padding: 22px;
+  padding: 20px;
 }
 
 .school-support .eyebrow {
-  font-size: 10px;
+  color: var(--amber-deep);
 }
 
 .school-support h2 {
-  margin: 12px 0 8px;
-  font-size: 20px;
-  letter-spacing: -0.025em;
+  margin: 8px 0 6px;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1.3;
 }
 
 .school-support p {
   color: var(--ink-secondary);
-  font-size: 12.5px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .school-support-button {
   text-align: left;
   display: flex;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  color: var(--brand-ink);
+  color: var(--amber-deep);
   border: 0;
-  border-top: 1px solid var(--brand-border);
-  padding: 16px 0 0;
+  border-top: 1px solid var(--amber-border);
+  padding: 12px 0 0;
   margin-top: 16px;
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.5;
 }
 
@@ -623,14 +652,14 @@
 }
 
 .school-snapshot-note {
-  margin: 0 8px;
-  font-size: 11px;
+  margin: 0 4px;
+  font-size: 11.5px;
   color: var(--ink-muted);
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .school-preview-controls {
-  margin-top: 22px;
+  margin-top: 20px;
   font-size: 12px;
   color: var(--school-muted);
 }
@@ -642,11 +671,11 @@
 
 .school-preview-controls label {
   max-width: 260px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .school-preview-controls p {
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .school-dashboard > .secondary-button {
@@ -674,7 +703,7 @@
   }
 
   .school-state {
-    padding: 40px 20px;
+    padding: 32px 20px;
   }
 
   .school-summary {
@@ -687,7 +716,7 @@
   }
 
   .school-metric > strong {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .school-metric-index,
@@ -700,7 +729,7 @@
   }
 
   .school-panel-heading {
-    padding: 18px 20px;
+    padding: 16px 20px;
   }
 
   .school-filters {

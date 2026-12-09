@@ -1,32 +1,62 @@
 .personalized-pathway-page {
-  max-width: 1000px;
+  max-width: 960px;
   margin: 0 auto;
   display: grid;
   gap: 20px;
 }
 
 .personalized-pathway-page > h1 {
-  margin: 6px 0 4px;
-  font-size: clamp(26px, 3.6vw, 34px);
-  letter-spacing: -0.03em;
+  margin: 4px 0 4px;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .pathway-progress-summary {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 20px 24px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-xs);
   color: var(--ink-secondary);
   font-size: 14px;
+}
+
+.pathway-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pathway-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pathway-summary-left strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pathway-count-chip {
+  padding: 2px 9px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 .pathway-progress-summary progress {
   display: block;
   width: 100%;
-  height: 11px;
+  height: 8px;
   appearance: none;
   border: 0;
   border-radius: var(--radius-pill);
@@ -40,18 +70,18 @@
 }
 
 .pathway-progress-summary progress::-webkit-progress-value {
-  background: linear-gradient(90deg, var(--brand), var(--kpi-green));
+  background: var(--emerald);
   border-radius: var(--radius-pill);
 }
 
 .pathway-progress-summary progress::-moz-progress-bar {
-  background: linear-gradient(90deg, var(--brand), var(--kpi-green));
+  background: var(--emerald);
   border-radius: var(--radius-pill);
 }
 
 .pathway-module-list {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,23 +89,14 @@
 
 .pathway-step {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
-  border-top: 4px solid var(--brand);
-}
-
-.pathway-step--completed {
-  border-top-color: var(--kpi-green);
-}
-
-.pathway-step--in-progress {
-  border-top-color: var(--kpi-amber);
 }
 
 .pathway-step--next {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 1px var(--brand-border), var(--shadow-card);
+  border-color: var(--brand-border);
+  box-shadow: inset 3px 0 0 var(--brand), var(--shadow-xs);
 }
 
 .pathway-step-heading {
@@ -83,44 +104,48 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pathway-step-sequence {
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .pathway-step-status {
   border-radius: var(--radius-pill);
   background: var(--surface-muted);
-  color: var(--ink-secondary);
-  padding: 4px 11px;
-  font-size: 12px;
-  font-weight: 700;
+  color: var(--ink-muted);
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 .pathway-step--completed .pathway-step-status {
-  background: var(--success-bg);
-  color: var(--success-ink);
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
 }
 
 .pathway-step--in-progress .pathway-step-status {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
+  background: var(--amber-soft);
+  color: var(--amber-deep);
 }
 
 .pathway-step h2 {
-  margin: 4px 0 0;
-  font-size: 18px;
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .pathway-step p {
   margin: 0;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   white-space: pre-wrap;
 }
 
@@ -128,12 +153,12 @@
   display: inline-flex;
   align-items: center;
   justify-self: start;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   background: var(--brand-soft);
   color: var(--brand-ink);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 .pathway-empty {
@@ -155,6 +180,11 @@
 }
 
 .pathway-complete {
-  color: var(--success-ink);
-  font-weight: 700;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--emerald-soft);
+  border: 1px solid var(--emerald-border);
+  color: var(--emerald-deep);
+  font-weight: 600;
 }

@@ -1,7 +1,7 @@
 .recommended-module-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-  gap: 18px;
+  gap: 16px;
 }
 
 .recommended-module-grid .settings-card {
@@ -14,9 +14,9 @@
 }
 
 .recommendation-empty {
-  padding: 28px 24px;
+  padding: 24px;
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface);
   text-align: center;
 }
@@ -32,5 +32,5 @@
 }
 
 .recommendation-error p {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
 }
