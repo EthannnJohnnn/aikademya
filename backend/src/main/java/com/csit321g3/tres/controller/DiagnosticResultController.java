@@ -1,9 +1,13 @@
 package com.csit321g3.tres.controller;
 
 import com.csit321g3.tres.dto.DiagnosticResultSummaryResponse;
+import com.csit321g3.tres.dto.TeacherDiagnosticHistoryItem;
 import com.csit321g3.tres.service.DiagnosticEvaluationService;
-import org.springframework.security.core.Authentication;
+import java.util.List;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -13,6 +17,13 @@ public class DiagnosticResultController {
 
     public DiagnosticResultController(DiagnosticEvaluationService evaluationService) {
         this.evaluationService = evaluationService;
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<List<TeacherDiagnosticHistoryItem>> mine(Authentication authentication) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(evaluationService.getMyResults((Integer) authentication.getPrincipal()));
     }
 
     @GetMapping

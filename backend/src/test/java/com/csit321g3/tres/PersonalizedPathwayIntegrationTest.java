@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.csit321g3.tres.entity.Assessment;
 import com.csit321g3.tres.entity.AssessmentAttempt;
+import com.csit321g3.tres.entity.Competency;
+import com.csit321g3.tres.entity.CompetencyModule;
 import com.csit321g3.tres.entity.DiagnosticResult;
 import com.csit321g3.tres.entity.EvaluationStatus;
 import com.csit321g3.tres.entity.LearningModule;
@@ -18,21 +20,31 @@ import com.csit321g3.tres.entity.LearningPathway;
 import com.csit321g3.tres.entity.ModuleProgress;
 import com.csit321g3.tres.entity.PathwayModule;
 import com.csit321g3.tres.entity.ProgressStatus;
+import com.csit321g3.tres.entity.Question;
+import com.csit321g3.tres.entity.QuestionChoice;
+import com.csit321g3.tres.entity.QuestionType;
+import com.csit321g3.tres.entity.Response;
 import com.csit321g3.tres.entity.Role;
 import com.csit321g3.tres.entity.User;
 import com.csit321g3.tres.entity.UserRole;
 import com.csit321g3.tres.repository.AssessmentAttemptRepository;
 import com.csit321g3.tres.repository.AssessmentRepository;
+import com.csit321g3.tres.repository.CompetencyModuleRepository;
+import com.csit321g3.tres.repository.CompetencyRepository;
 import com.csit321g3.tres.repository.DiagnosticResultRepository;
 import com.csit321g3.tres.repository.LearningModuleRepository;
 import com.csit321g3.tres.repository.LearningPathwayRepository;
 import com.csit321g3.tres.repository.ModuleProgressRepository;
 import com.csit321g3.tres.repository.PathwayModuleRepository;
+import com.csit321g3.tres.repository.QuestionRepository;
+import com.csit321g3.tres.repository.ResponseRepository;
 import com.csit321g3.tres.repository.RoleRepository;
 import com.csit321g3.tres.repository.UserRepository;
 import com.csit321g3.tres.repository.UserRoleRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,6 +74,10 @@ class PersonalizedPathwayIntegrationTest {
     @Autowired PathwayModuleRepository pathwayModules;
     @Autowired LearningModuleRepository modules;
     @Autowired ModuleProgressRepository progress;
+    @Autowired CompetencyRepository competencies;
+    @Autowired CompetencyModuleRepository competencyModules;
+    @Autowired QuestionRepository questions;
+    @Autowired ResponseRepository responses;
     @Autowired PasswordEncoder passwordEncoder;
     MockMvc mvc;
 
@@ -248,5 +264,115 @@ class PersonalizedPathwayIntegrationTest {
         mvc.perform(get("/api/my-learning-pathways/" + fixture.result().getResultId())
                         .session(session.session()))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void evaluationAutomaticallyGeneratesPrioritizedPersonalizedPathway() throws Exception {
+        User teacher = createUser(Role.TEACHER);
+        Assessment assessment = new Assessment();
+        assessment.setTitle("Auto-Pathway Diagnostic");
+        assessment = assessments.save(assessment);
+
+        Competency weak = new Competency();
+        weak.setName("Weak Competency");
+        weak = competencies.save(weak);
+        Competency strong = new Competency();
+        strong.setName("Strong Competency");
+        strong = competencies.save(strong);
+
+        LearningModule weakMod = createModule("Weak Priority Module");
+        LearningModule strongMod = createModule("Strong Enrichment Module");
+        competencyModules.save(new CompetencyModule(weak, weakMod, 1));
+        competencyModules.save(new CompetencyModule(strong, strongMod, 1));
+
+        Question qWeak = new Question();
+        qWeak.setAssessment(assessment);
+        qWeak.setCompetencyId(weak.getCompetencyId());
+        qWeak.setQuestionType(QuestionType.STANDARD);
+        qWeak.setPrompt("Weak question");
+        QuestionChoice wLow = new QuestionChoice();
+        wLow.setLabel("Low");
+        wLow.setPosition(1);
+        wLow.setRubricPoints(BigDecimal.ONE);
+        QuestionChoice wHigh = new QuestionChoice();
+        wHigh.setLabel("High");
+        wHigh.setPosition(2);
+        wHigh.setRubricPoints(BigDecimal.valueOf(3));
+        qWeak.setChoices(List.of(wLow, wHigh));
+        qWeak = questions.save(qWeak);
+
+        Question qStrong = new Question();
+        qStrong.setAssessment(assessment);
+        qStrong.setCompetencyId(strong.getCompetencyId());
+        qStrong.setQuestionType(QuestionType.STANDARD);
+        qStrong.setPrompt("Strong question");
+        QuestionChoice sLow = new QuestionChoice();
+        sLow.setLabel("Low");
+        sLow.setPosition(1);
+        sLow.setRubricPoints(BigDecimal.ONE);
+        QuestionChoice sHigh = new QuestionChoice();
+        sHigh.setLabel("High");
+        sHigh.setPosition(2);
+        sHigh.setRubricPoints(BigDecimal.valueOf(3));
+        qStrong.setChoices(List.of(sLow, sHigh));
+        qStrong = questions.save(qStrong);
+
+        AssessmentAttempt attempt = new AssessmentAttempt();
+        attempt.setUser(teacher);
+        attempt.setAssessment(assessment);
+        attempt = attempts.save(attempt);
+
+        Response r1 = new Response();
+        r1.setAttempt(attempt);
+        r1.setQuestion(qWeak);
+        r1.setChoice(qWeak.getChoices().get(0)); // 33.3% IMPROVEMENT
+        responses.save(r1);
+
+        Response r2 = new Response();
+        r2.setAttempt(attempt);
+        r2.setQuestion(qStrong);
+        r2.setChoice(qStrong.getChoices().get(1)); // 100% STRENGTH
+        responses.save(r2);
+
+        Session session = login(teacher.getEmail());
+        String evalBody = mvc.perform(post("/api/assessment-attempts/" + attempt.getAttemptId() + "/diagnostic-result")
+                        .session(session.session()).header("X-CSRF-TOKEN", session.csrf()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int resultId = ((Number) JsonPath.read(evalBody, "$.resultId")).intValue();
+
+        mvc.perform(get("/api/my-learning-pathways/" + resultId).session(session.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules.length()").value(1))
+                .andExpect(jsonPath("$.modules[0].moduleId").value(weakMod.getId()))
+                .andExpect(jsonPath("$.modules[0].sequenceNumber").value(1))
+                .andExpect(jsonPath("$.modules[0].isNext").value(true));
+
+        mvc.perform(get("/api/my-learning-pathways/latest").session(session.session()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.resultId").value(resultId))
+                .andExpect(jsonPath("$.assessmentTitle").value("Auto-Pathway Diagnostic"))
+                .andExpect(jsonPath("$.modules.length()").value(1))
+                .andExpect(jsonPath("$.modules[0].moduleId").value(weakMod.getId()));
+    }
+
+    @Test
+    void latestEndpointReturnsEmptyBeforeDiagnosticAndEnforcesTeacherRole() throws Exception {
+        User teacher = createUser(Role.TEACHER);
+        User administrator = createUser("Administrator");
+        Session teacherSession = login(teacher.getEmail());
+        Session adminSession = login(administrator.getEmail());
+
+        mvc.perform(get("/api/my-learning-pathways/latest").session(teacherSession.session()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.modules").isEmpty());
+
+        mvc.perform(get("/api/my-learning-pathways/latest").session(adminSession.session()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/my-learning-pathways/latest"))
+                .andExpect(status().isUnauthorized());
     }
 }

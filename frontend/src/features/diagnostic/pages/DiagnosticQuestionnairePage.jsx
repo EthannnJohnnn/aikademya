@@ -1,14 +1,22 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import useAuth from "../../auth/hooks/useAuth";
 import AssessmentQuestion from "../components/AssessmentQuestion";
-import { createAttempt, createDiagnosticResult, getAssessments, getQuestions, submitResponses } from "../api/diagnosticApi";
+import {
+  createAttempt,
+  createDiagnosticResult,
+  getAssessments,
+  getMyDiagnosticResults,
+  getQuestions,
+  submitResponses,
+} from "../api/diagnosticApi";
 import { answeredCount, isComplete, progressPercent, responsePayload } from "../lib/questionnaireState";
+import "./diagnostic-results.css";
 
 function diagnosticErrorMessage(error) {
   if (error.code === "NETWORK_ERROR" || error.code === "INVALID_RESPONSE") return error.message;
   if (error.status === 404) return "The selected assessment or questionnaire endpoint could not be found.";
-  if (error.status === 409) return "This assessment is not ready for a new submission.";
+  if (error.status === 409) return "You have already completed this diagnostic assessment.";
   if (error.status === 400) return "Please answer every question and try again.";
   return "The diagnostic service is temporarily unavailable. Please try again.";
 }
@@ -17,8 +25,9 @@ export default function DiagnosticQuestionnairePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [assessments, setAssessments] = useState([]);
+  const [completedByAssessment, setCompletedByAssessment] = useState({});
   const [loadingAssessments, setLoadingAssessments] = useState(true);
-  const [selectedAssessmentId, setSelectedAssessmentId] = useState("");
+  const [activeAssessment, setActiveAssessment] = useState(null);
   const [attemptId, setAttemptId] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -28,28 +37,49 @@ export default function DiagnosticQuestionnairePage() {
 
   useEffect(() => {
     let active = true;
-    getAssessments()
-      .then((items) => { if (active) setAssessments(Array.isArray(items) ? items : []); })
-      .catch((failure) => { if (active) setError(`${diagnosticErrorMessage(failure)} Assessments could not be loaded.`); })
-      .finally(() => { if (active) setLoadingAssessments(false); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    Promise.all([
+      getAssessments(),
+      getMyDiagnosticResults({ signal: controller.signal }).catch(() => []),
+    ])
+      .then(([items, history]) => {
+        if (!active) return;
+        setAssessments(Array.isArray(items) ? items : []);
+        const map = {};
+        if (Array.isArray(history)) {
+          for (const item of history) {
+            if (item?.assessmentId != null && !map[item.assessmentId]) {
+              map[item.assessmentId] = item;
+            }
+          }
+        }
+        setCompletedByAssessment(map);
+      })
+      .catch((failure) => {
+        if (active) setError(`${diagnosticErrorMessage(failure)} Assessments could not be loaded.`);
+      })
+      .finally(() => {
+        if (active) setLoadingAssessments(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, []);
 
-  async function startAssessment(event) {
-    event.preventDefault();
-    if (!selectedAssessmentId || !user?.userId || pending) return;
+  async function startAssessment(assessment) {
+    if (!assessment?.assessmentId || !user?.userId || pending) return;
+    if (completedByAssessment[assessment.assessmentId]) return;
     setPending(true);
     setError("");
     try {
-      const assessmentId = Number(selectedAssessmentId);
-      const items = await getQuestions(assessmentId);
+      const items = await getQuestions(assessment.assessmentId);
       if (!Array.isArray(items) || items.length === 0) {
         setError("This assessment does not have any diagnostic questions yet.");
         return;
       }
-      const attempt = await createAttempt({ userId: user.userId, assessmentId });
-      if (attempt?.attemptId == null) throw new Error("The backend did not return an assessment attempt.");
-      setAttemptId(attempt.attemptId);
+      setActiveAssessment(assessment);
+      setAttemptId(null);
       setQuestions(items);
       setAnswers({});
       setCurrentIndex(0);
@@ -60,6 +90,16 @@ export default function DiagnosticQuestionnairePage() {
     }
   }
 
+  function exitQuestionnaire() {
+    if (pending) return;
+    setActiveAssessment(null);
+    setAttemptId(null);
+    setQuestions([]);
+    setAnswers({});
+    setCurrentIndex(0);
+    setError("");
+  }
+
   function selectAnswer(choiceId) {
     const questionId = questions[currentIndex]?.questionId;
     if (questionId == null) return;
@@ -67,12 +107,22 @@ export default function DiagnosticQuestionnairePage() {
   }
 
   async function handleSubmit() {
-    if (!attemptId || !isComplete(questions, answers) || pending) return;
+    if (!activeAssessment?.assessmentId || !user?.userId || !isComplete(questions, answers) || pending) return;
     setPending(true);
     setError("");
     try {
-      await submitResponses(attemptId, responsePayload(questions, answers));
-      const result = await createDiagnosticResult(attemptId);
+      let currentAttemptId = attemptId;
+      if (!currentAttemptId) {
+        const attempt = await createAttempt({
+          userId: user.userId,
+          assessmentId: activeAssessment.assessmentId,
+        });
+        if (attempt?.attemptId == null) throw new Error("The backend did not return an assessment attempt.");
+        currentAttemptId = attempt.attemptId;
+        setAttemptId(currentAttemptId);
+      }
+      await submitResponses(currentAttemptId, responsePayload(questions, answers));
+      const result = await createDiagnosticResult(currentAttemptId);
       if (result?.resultId == null) throw new Error("The backend did not return a diagnostic result.");
       navigate(`/diagnostic/results/${result.resultId}`);
     } catch (failure) {
@@ -87,36 +137,91 @@ export default function DiagnosticQuestionnairePage() {
 
   return (
     <section className="diagnostic-page" aria-labelledby="diagnostic-title">
-      <span className="eyebrow">ASSESSMENT</span>
+      <span className="eyebrow">Assessment</span>
       <h1 id="diagnostic-title">Diagnostic questionnaire</h1>
-      <p className="muted">Answer each question to complete your diagnostic assessment.</p>
+      <p className="muted">
+        Complete each diagnostic assessment once to measure your AI literacy competencies and generate your personalized learning pathway.
+      </p>
 
       {error && <div className="message message-error" role="alert">{error}</div>}
 
       {questions.length === 0 ? (
-        <form className="assessment-picker" onSubmit={startAssessment}>
-          <label className="form-field" htmlFor="diagnostic-assessment">
-            Choose an assessment
-            <select
-              id="diagnostic-assessment"
-              value={selectedAssessmentId}
-              onChange={(event) => setSelectedAssessmentId(event.target.value)}
-              disabled={loadingAssessments || pending || assessments.length === 0}
-              required
-            >
-              <option value="">Select an assessment</option>
-              {assessments.map((assessment) => (
-                <option key={assessment.assessmentId} value={assessment.assessmentId}>{assessment.title}</option>
-              ))}
-            </select>
-          </label>
-          {assessments.length === 0 && !loadingAssessments && <p className="muted">No assessments are available yet.</p>}
-          <button className="primary-button" type="submit" disabled={!selectedAssessmentId || pending || loadingAssessments || !user?.userId}>
-            {pending ? "Loading questions…" : "Start assessment"}
-          </button>
-        </form>
+        <div className="diagnostic-assessment-list">
+          {loadingAssessments ? (
+            <p className="muted" role="status">Loading available assessments…</p>
+          ) : assessments.length === 0 ? (
+            <div className="settings-card">
+              <p className="muted">No assessments are available yet.</p>
+            </div>
+          ) : (
+            assessments.map((assessment) => {
+              const history = completedByAssessment[assessment.assessmentId];
+              const isDone = Boolean(history);
+              return (
+                <article
+                  key={assessment.assessmentId}
+                  className={`settings-card diagnostic-assessment-card${isDone ? " is-completed" : ""}`}
+                >
+                  <div className="diagnostic-assessment-info">
+                    <div className="diagnostic-summary-badges">
+                      <span className={`diagnostic-chip ${isDone ? "is-emerald" : "is-amber"}`}>
+                        {isDone ? "Completed" : "Available"}
+                      </span>
+                      {isDone && history.overallScore != null ? (
+                        <span className="diagnostic-score-pill">
+                          Score: {Number(history.overallScore).toFixed(1)}%
+                        </span>
+                      ) : null}
+                    </div>
+                    <h2>{assessment.title}</h2>
+                    <p className="muted">
+                      {isDone
+                        ? "You have completed this diagnostic. Review your competency results or follow your personalized learning pathway."
+                        : "Start this diagnostic to evaluate your competencies and unlock a personalized module sequence."}
+                    </p>
+                  </div>
+
+                  <div className="diagnostic-assessment-actions">
+                    {isDone ? (
+                      <>
+                        <Link
+                          className="primary-button"
+                          to={`/diagnostic/results/${encodeURIComponent(history.resultId)}`}
+                        >
+                          View results
+                        </Link>
+                        <Link
+                          className="secondary-button"
+                          to={`/pathway/${encodeURIComponent(history.resultId)}`}
+                        >
+                          View learning pathway
+                        </Link>
+                      </>
+                    ) : (
+                      <button
+                        className="primary-button"
+                        type="button"
+                        disabled={pending || !user?.userId}
+                        onClick={() => startAssessment(assessment)}
+                      >
+                        {pending ? "Loading questions…" : "Start assessment"}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
       ) : (
         <div className="questionnaire-panel">
+          <div className="questionnaire-topbar">
+            <strong>{activeAssessment?.title}</strong>
+            <button type="button" className="secondary-button" onClick={exitQuestionnaire} disabled={pending}>
+              Back to assessments
+            </button>
+          </div>
+
           <div className="questionnaire-progress">
             <div className="progress-heading">
               <span>Question {currentIndex + 1} of {questions.length}</span>

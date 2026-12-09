@@ -47,11 +47,26 @@ public class PersonalizedPathwayService {
     }
 
     @Transactional(readOnly = true)
-    public PersonalizedPathwayResponse getForTeacher(Integer resultId, Authentication authentication) {
-        User teacher = access.currentUser(authentication);
-        if (!access.hasRole(teacher, Role.TEACHER)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    public PersonalizedPathwayResponse getLatestForTeacher(Authentication authentication) {
+        User teacher = requireTeacher(authentication);
+        LearningPathway latest = pathways.findFirstByUser_UserIdOrderByPathwayIdDesc(teacher.getUserId())
+                .orElse(null);
+        if (latest == null) {
+            return new PersonalizedPathwayResponse(null, null, null, List.of());
         }
+        var result = latest.getResult();
+        Integer resultId = result != null ? result.getResultId() : null;
+        String assessmentTitle = result != null
+                && result.getAttempt() != null
+                && result.getAttempt().getAssessment() != null
+                ? result.getAttempt().getAssessment().getTitle()
+                : null;
+        return buildResponse(teacher, latest, resultId, assessmentTitle);
+    }
+
+    @Transactional(readOnly = true)
+    public PersonalizedPathwayResponse getForTeacher(Integer resultId, Authentication authentication) {
+        User teacher = requireTeacher(authentication);
 
         var result = results.findById(resultId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -69,7 +84,23 @@ public class PersonalizedPathwayService {
                     resultId, null, result.getAttempt().getAssessment().getTitle(), List.of());
         }
 
-        LearningPathway pathway = ownedPathways.getFirst();
+        return buildResponse(
+                teacher,
+                ownedPathways.getFirst(),
+                resultId,
+                result.getAttempt().getAssessment().getTitle());
+    }
+
+    private User requireTeacher(Authentication authentication) {
+        User teacher = access.currentUser(authentication);
+        if (!access.hasRole(teacher, Role.TEACHER)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return teacher;
+    }
+
+    private PersonalizedPathwayResponse buildResponse(
+            User teacher, LearningPathway pathway, Integer resultId, String assessmentTitle) {
         List<PathwayModule> orderedModules = pathwayModules
                 .findByPathway_PathwayIdOrderBySequenceNumberAscPathwayModuleIdAsc(pathway.getPathwayId());
 
@@ -103,7 +134,7 @@ public class PersonalizedPathwayService {
         return new PersonalizedPathwayResponse(
                 resultId,
                 pathway.getPathwayId(),
-                result.getAttempt().getAssessment().getTitle(),
+                assessmentTitle,
                 modules);
     }
 

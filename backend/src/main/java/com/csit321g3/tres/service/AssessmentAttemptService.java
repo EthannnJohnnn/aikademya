@@ -37,8 +37,23 @@ public class AssessmentAttemptService {
     }
 
     public AssessmentAttempt create(AssessmentAttemptRequest request) {
+        User user = userRepository.findById(request.userId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Assessment assessment = assessmentRepository.findById(request.assessmentId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assessment not found"));
+        if (resultRepository.existsByAttempt_User_UserIdAndAttempt_Assessment_AssessmentId(
+                user.getUserId(), assessment.getAssessmentId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "You have already completed this diagnostic assessment");
+        }
+        List<AssessmentAttempt> unsubmitted = repository.findUnsubmittedAttempts(
+                user.getUserId(), assessment.getAssessmentId());
+        if (!unsubmitted.isEmpty()) {
+            return unsubmitted.getFirst();
+        }
         AssessmentAttempt entity = new AssessmentAttempt();
-        apply(entity, request);
+        entity.setUser(user);
+        entity.setAssessment(assessment);
         return repository.save(entity);
     }
 

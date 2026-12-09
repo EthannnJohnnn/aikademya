@@ -8,6 +8,7 @@ export const navigationItems = [
   { path: "/admin/content", label: "Content Management", roles: [ADMINISTRATOR] },
   { path: "/account", label: "Account Settings", roles: [TEACHER, ADMINISTRATOR] },
   { path: "/diagnostic", label: "Diagnostic", roles: [TEACHER] },
+  { path: "/pathway", label: "Learning Pathway", roles: [TEACHER] },
   { path: "/modules", label: "Learning Modules", roles: [TEACHER] },
   { path: "/certificates", label: "Certificates", roles: [TEACHER] },
 ];
@@ -28,7 +29,7 @@ export function homeFor(user) {
 
 export function loginDestination(user, requested) {
   const permitted = navigationFor(user).some(item => item.path === requested?.pathname)
-    || (hasAnyRole(user, [TEACHER]) && /^\/modules\/\d+$/.test(requested?.pathname));
+    || (hasAnyRole(user, [TEACHER]) && /^\/(?:modules|pathway)\/\d+$/.test(requested?.pathname));
   if (!permitted) return homeFor(user);
   const search = typeof requested.search === "string" && requested.search.startsWith("?") ? requested.search : "";
   const hash = typeof requested.hash === "string" && requested.hash.startsWith("#") ? requested.hash : "";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { getDiagnosticResultSummary } from "../api/diagnosticApi";
 import DiagnosticResultContent from "../components/DiagnosticResultContent";
 import "./diagnostic-results.css";
@@ -22,7 +22,7 @@ export default function DiagnosticResultsPage() {
 
   return (
     <section className="diagnostic-results-page" aria-labelledby="diagnostic-results-title">
-      <span className="eyebrow">ASSESSMENT</span>
+      <span className="eyebrow">Assessment</span>
       <h1 id="diagnostic-results-title">Diagnostic results</h1>
       {loading ? <p role="status">Loading your results…</p> : null}
       {!loading && state.error ? (
@@ -32,14 +32,7 @@ export default function DiagnosticResultsPage() {
         </div>
       ) : null}
       {!loading && state.result ? (
-        <>
-          <DiagnosticResultContent result={state.result} />
-          <div className="diagnostic-results-actions">
-            <Link className="secondary-button" to={"/pathway/" + encodeURIComponent(resultId)}>
-              View personalized learning pathway
-            </Link>
-          </div>
-        </>
+        <DiagnosticResultContent result={state.result} pathwayId={resultId} />
       ) : null}
     </section>
   );

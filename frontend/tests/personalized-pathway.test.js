@@ -7,7 +7,7 @@ import { createServer } from "vite";
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
 after(() => server.close());
-const { getPersonalizedPathway } = await server.ssrLoadModule("/src/features/pathway/api/pathwayApi.js");
+const { getLatestPersonalizedPathway, getPersonalizedPathway } = await server.ssrLoadModule("/src/features/pathway/api/pathwayApi.js");
 const { default: PathwayModuleList } = await server.ssrLoadModule("/src/features/pathway/components/PathwayModuleList.jsx");
 
 test("pathway reads use the result-specific endpoint with session credentials", async t => {
@@ -36,8 +36,19 @@ test("pathway list shows sequence, progress, next module, and module navigation"
   ]) assert.ok(html.includes(expected), "Missing " + expected);
 });
 
+test("latest pathway read uses the latest endpoint with session credentials", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({
+    resultId: 17, pathwayId: 4, assessmentTitle: "AI Literacy", modules: [],
+  }));
+  const pathway = await getLatestPersonalizedPathway();
+  assert.equal(pathway.resultId, 17);
+  assert.equal(new URL(fetch.mock.calls[0].arguments[0]).pathname, "/api/my-learning-pathways/latest");
+  assert.equal(fetch.mock.calls[0].arguments[1].credentials, "include");
+});
+
 test("pathway list explains when no pathway modules are assigned", () => {
   const html = renderToStaticMarkup(React.createElement(MemoryRouter, null,
     React.createElement(PathwayModuleList, { modules: [] })));
   assert.match(html, /No pathway assigned yet/);
+  assert.match(html, /href="\/diagnostic"/);
 });

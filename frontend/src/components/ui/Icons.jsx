@@ -69,6 +69,16 @@ export function ClipboardCheckIcon(props) {
   );
 }
 
+export function PathwayIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="6" cy="19" r="2.5" />
+      <circle cx="18" cy="5" r="2.5" />
+      <path d="M8.5 19H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
+    </Svg>
+  );
+}
+
 export function AwardIcon(props) {
   return (
     <Svg {...props}>
@@ -153,6 +163,8 @@ export function NavRouteIcon({ path, size = 16 }) {
       return <BookOpenIcon size={size} />;
     case "/diagnostic":
       return <ClipboardCheckIcon size={size} />;
+    case "/pathway":
+      return <PathwayIcon size={size} />;
     case "/certificates":
       return <AwardIcon size={size} />;
     case "/admin/dashboard":
