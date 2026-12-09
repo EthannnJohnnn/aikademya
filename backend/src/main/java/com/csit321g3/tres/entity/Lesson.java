@@ -18,7 +18,7 @@ public class Lesson {
     @Column(nullable = false)
     private String title;
 
-    @Column(name = "content_text", length = 16000)
+    @Column(name = "content_text", length = 16000, columnDefinition = "TEXT")
     private String contentText;
 
     @Column(name = "image_url", length = 2048)

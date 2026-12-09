@@ -16,7 +16,7 @@ no generative-AI service is required by the current architecture.
 | --- | --- | --- |
 | Frontend | React, Vite, JavaScript/JSX, React Router, shared layouts, login/account UI, teacher dashboard and session API client | Account editing is limited to email |
 | Backend | Java 21 target, Spring Boot, Spring MVC, Jakarta Validation, Spring Data JPA, Spring Security; session authentication, own-account email updates and CRUD layers | Authorization for other legacy CRUD remains separate work |
-| Persistence | File-backed H2 locally; Hibernate `ddl-auto=update` | MySQL driver is available but not configured as the active database; production database and migration process need a recorded decision |
+| Persistence | XAMPP MariaDB through the `xampp` profile; H2 for isolated tests and legacy local setup | Local schema uses `ddl-auto=update`; versioned production migrations remain pending. See [XAMPP setup](xampp-setup.md). |
 | User administration | User, role, user-role, school and division CRUD | CRUD existence does not establish login or authorization |
 | Learning and assessment | Learning content, assessments, attempts, responses, diagnostic results, competencies, pathways, progress and certificate CRUD | CRUD alone does not demonstrate an integrated learning workflow, scoring rules or certificate issuance process |
 | Testing | Backend Spring Boot tests; frontend API/rendering checks and lint/build scripts | Rendering checks do not replace browser, accessibility or real session-integration testing |
